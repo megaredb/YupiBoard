@@ -17,6 +17,7 @@ from app.modules.moderation.schemas import (
     ModerationSortBy,
 )
 from app.modules.notifications.enums import NotificationType
+from app.modules.notifications.push_copy import PushCopy
 from app.modules.notifications.schemas import NotificationCreate
 from app.modules.notifications.service import NotificationService
 from app.modules.users.models import User
@@ -110,6 +111,9 @@ class ModerationService:
                     title="Event Approved",
                     message=f"Your event {event.title} has been approved and published.",
                     metadata_payload={"event_id": str(event.id)},
+                    push_copy=PushCopy(
+                        params={"event": event.title},
+                    ),
                 )
             )
         await self.realtime.publish_event_update(
@@ -163,6 +167,9 @@ class ModerationService:
                         "event_id": str(event.id),
                         "reason": clean_reason,
                     },
+                    push_copy=PushCopy(
+                        params={"event": event.title, "reason": clean_reason},
+                    ),
                 )
             )
         await self.realtime.publish_event_update(

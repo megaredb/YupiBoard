@@ -21,7 +21,8 @@ from app.core.security import (
 )
 from app.core.storage.base import BaseStorage
 from app.modules.auth.repository import ActionTokenRepository, RefreshTokenRepository
-from app.modules.notifications.enums import NotificationType
+from app.modules.notifications.enums import NotificationType, PushVariant
+from app.modules.notifications.push_copy import PushCopy
 from app.modules.notifications.repository import NotificationRepository
 from app.modules.notifications.schemas import NotificationCreate
 from app.modules.notifications.service import NotificationService
@@ -201,6 +202,10 @@ class UserService:
                                         f"The event {event.title} has been cancelled."
                                     ),
                                     metadata_payload={"event_id": str(event.id)},
+                                    push_copy=PushCopy(
+                                        variant=PushVariant.EVENT_CANCELLED_BY_ACCOUNT_DELETION,
+                                        params={"event": event.title},
+                                    ),
                                 )
                                 for recipient_id in recipient_ids
                             ]

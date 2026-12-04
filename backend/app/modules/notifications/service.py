@@ -1,6 +1,9 @@
+import logging
 import uuid
 from collections.abc import Sequence
+from typing import Any
 
+from app.core.config import settings
 from app.core.exceptions import NotFoundException
 from app.core.realtime import RealtimeBroker, realtime_broker
 from app.modules.notifications.enums import (
@@ -16,7 +19,15 @@ from app.modules.notifications.schemas import (
     NotificationCreate,
     NotificationFilterParams,
     NotificationRead,
+    PushJob,
 )
+
+logger = logging.getLogger("yupiboard.notifications")
+
+
+def _event_id(metadata_payload: dict[str, Any] | None) -> str | None:
+    value = (metadata_payload or {}).get("event_id")
+    return value if isinstance(value, str) and value else None
 
 
 class NotificationService:
@@ -38,6 +49,7 @@ class NotificationService:
             metadata_payload=data.metadata_payload,
         )
         await self._publish_created(notification)
+        await self._enqueue_push([notification], [data])
         return notification
 
     async def notify_many(
@@ -60,6 +72,7 @@ class NotificationService:
         )
         for notification in notifications:
             await self._publish_created(notification)
+        await self._enqueue_push(notifications, items)
         return notifications
 
     async def _publish_created(self, notification: Notification) -> None:
@@ -74,6 +87,34 @@ class NotificationService:
         await self.realtime.publish_user_event(
             notification.user_id, "notification.created", payload
         )
+
+    async def _enqueue_push(
+        self,
+        notifications: Sequence[Notification],
+        items: Sequence[NotificationCreate],
+    ) -> None:
+        """Hands the push to the worker so FCM latency never slows the request."""
+        if not settings.is_push_enabled:
+            return
+        jobs = [
+            PushJob(
+                user_id=notification.user_id,
+                notification_id=notification.id,
+                notification_type=notification.notification_type,
+                title=notification.title,
+                message=notification.message,
+                push_copy=data.push_copy,
+                event_id=_event_id(notification.metadata_payload),
+            ).model_dump(mode="json")
+            for notification, data in zip(notifications, items, strict=True)
+        ]
+        try:
+            from app.modules.notifications.tasks import send_push_notifications
+
+            await send_push_notifications.kiq(jobs)
+        except Exception as exc:  # noqa: BLE001
+            # Like the SSE publish: the stored notification stays the source of truth.
+            logger.warning("Failed to enqueue push notifications: %s", exc)
 
     async def list_for_user(
         self, user_id: uuid.UUID, filters: NotificationFilterParams

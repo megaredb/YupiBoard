@@ -1,6 +1,7 @@
 import uuid
 from collections.abc import AsyncGenerator
 
+import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -23,6 +24,12 @@ TestSessionLocal = async_sessionmaker(
     autocommit=False,
     autoflush=False,
 )
+
+
+@pytest.fixture(autouse=True)
+def _no_real_push(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A developer's .env may point at a real Firebase key; tests must never send pushes."""
+    monkeypatch.setattr(settings, "FIREBASE_CREDENTIALS_FILE", None)
 
 
 async def override_get_db() -> AsyncGenerator[AsyncSession]:

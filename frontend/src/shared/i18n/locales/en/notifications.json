@@ -9,6 +9,10 @@
   "entryFree": "Entry: free",
   "viewEvent": "View event",
   "reason": "Reason: {{reason}}",
+  "pushChannel": {
+    "name": "Bookings and events",
+    "description": "Booking requests and decisions, event updates and reminders"
+  },
   "types": {
     "BOOKING_REQUESTED": {
       "title": "New Booking Request",

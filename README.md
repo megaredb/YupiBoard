@@ -55,7 +55,7 @@ Production-ready monorepo for the **YupiBoard** project, featuring a three-tier 
 ### 📱 Android App (`frontend/android/`)
 
 - **Capacitor 8**: the frontend bundle runs in an Android WebView; `frontend/capacitor.config.ts` and the native project live in `frontend/`.
-- **Plugins**: `app` (back button, App Links), `preferences` (token storage), `geolocation`, `keyboard`, `share`, `status-bar`.
+- **Plugins**: `app` (back button, App Links), `preferences` (token storage), `geolocation`, `keyboard`, `push-notifications` (Firebase Cloud Messaging), `share`, `status-bar`.
 - **Build requirements**: Android Studio or the Android SDK (`ANDROID_HOME`), and JDK 21+ (`pnpm fe cap:build` uses Android Studio's bundled JDK when `JAVA_HOME` is unset or older).
 
 ---

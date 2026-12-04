@@ -12,6 +12,9 @@ const config: CapacitorConfig = {
     Preferences: {
       group: "YupiBoardPreferences",
     },
+    // No "alert": Android shows no banner while the app is open, where the notification bell
+    // already updates over SSE.
+    PushNotifications: { presentationOptions: [] },
     SocialLogin: {
       providers: { google: true, facebook: false, apple: false, twitter: false },
     },
