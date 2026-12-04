@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { logoutApiV1AuthLogoutPost } from "@/shared/api/generated/endpoints/auth/auth";
-import { unregisterPushDeviceApiV1NotificationsPushDevicesTokenDelete } from "@/shared/api/generated/endpoints/notifications/notifications";
+import { unregisterPushDeviceApiV1NotificationsPushDevicesUnregisterPost } from "@/shared/api/generated/endpoints/notifications/notifications";
 import { showToast } from "@/shared/lib/toast/toast-store";
 import { getPushToken } from "@/shared/platform/push-notifications";
 import { endSession } from "@/features/auth/api/session-lifecycle";
@@ -13,7 +13,7 @@ async function unregisterPushDevice(): Promise<void> {
   const pushToken = getPushToken();
   if (!pushToken) return;
   try {
-    await unregisterPushDeviceApiV1NotificationsPushDevicesTokenDelete(pushToken);
+    await unregisterPushDeviceApiV1NotificationsPushDevicesUnregisterPost({ token: pushToken });
   } catch {
     // Server unreachable: logging out still works, and the next sign-in re-assigns the token.
   }

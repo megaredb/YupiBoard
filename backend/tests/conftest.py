@@ -1,6 +1,7 @@
 import uuid
 from collections.abc import AsyncGenerator
 
+import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -14,7 +15,14 @@ from app.modules.users.enums import UserStatus
 from app.modules.users.models import User
 from app.modules.users.repository import UserRepository
 
+
 # Use NullPool for tests so every test gets fresh connection without event loop affinity issues
+@pytest.fixture(autouse=True)
+def _no_real_push(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A developer's .env may point at a real Firebase key; tests must never send pushes."""
+    monkeypatch.setattr(settings, "FIREBASE_CREDENTIALS_FILE", None)
+
+
 test_engine = create_async_engine(settings.DATABASE_URL, poolclass=NullPool)
 TestSessionLocal = async_sessionmaker(
     bind=test_engine,

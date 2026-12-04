@@ -118,6 +118,12 @@ class NotificationMetadataFilter(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class PushDeviceUnregister(BaseModel):
+    token: str = Field(min_length=1, max_length=PUSH_TOKEN_MAX_LENGTH)
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class PushDeviceRegister(BaseModel):
     token: str = Field(min_length=1, max_length=PUSH_TOKEN_MAX_LENGTH)
     language: PushLanguage = Field(

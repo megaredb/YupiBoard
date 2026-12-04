@@ -48,6 +48,12 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!-- Pushes that arrive before the app has created its channel (first launch) go here too.
+             Keep in sync with PUSH_CHANNEL_ID in push-notifications.ts and push_sender.py. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="yupiboard_notifications" />
     </application>
 
     <!-- Permissions -->

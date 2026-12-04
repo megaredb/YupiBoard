@@ -15,6 +15,7 @@ certs/*
 # Secrets
 .env
 *firebase-adminsdk*.json
+secrets/
 
 # Logs
 logs

@@ -13,7 +13,6 @@ import {
   useUnreadNotificationsCount,
 } from "@/features/notifications/hooks/use-notifications";
 import { useNotificationsStream } from "@/features/notifications/hooks/use-notifications-stream";
-import { usePushRegistration } from "@/features/notifications/hooks/use-push-registration";
 
 function NotificationEmptyState() {
   const { t } = useTranslation();
@@ -32,7 +31,6 @@ function NotificationEmptyState() {
 export function NotificationBell() {
   const { t } = useTranslation();
   useNotificationsStream();
-  usePushRegistration();
   const [isOpen, setOpen] = useState(false);
   const [isExpanded, setExpanded] = useState(false);
   const [selected, setSelected] = useState<NotificationRead | null>(null);

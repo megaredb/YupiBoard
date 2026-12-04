@@ -1,10 +1,13 @@
 import uuid
+from collections.abc import AsyncGenerator
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
+import pytest_asyncio
 from httpx import AsyncClient
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -187,7 +190,9 @@ async def test_build_messages_falls_back_when_a_param_is_missing() -> None:
 
 
 @pytest.mark.asyncio
-async def test_notify_enqueues_push_when_enabled() -> None:
+async def test_notify_enqueues_push_when_enabled(tmp_path: Path) -> None:
+    key_file = tmp_path / "firebase-adminsdk.json"
+    key_file.write_text("{}")
     repo = AsyncMock()
     user_id = uuid.uuid7()
     notification = AsyncMock(
@@ -203,7 +208,7 @@ async def test_notify_enqueues_push_when_enabled() -> None:
     copy = PushCopy(params={"event": "X"})
 
     with (
-        patch.object(settings, "FIREBASE_CREDENTIALS_FILE", "key.json"),
+        patch.object(settings, "FIREBASE_CREDENTIALS_FILE", str(key_file)),
         patch(
             "app.modules.notifications.tasks.send_push_notifications.kiq",
             new_callable=AsyncMock,
@@ -226,11 +231,12 @@ async def test_notify_enqueues_push_when_enabled() -> None:
 
 
 @pytest.mark.asyncio
-async def test_notify_skips_push_when_disabled() -> None:
+@pytest.mark.parametrize("key_file", [None, "secrets/missing-firebase-adminsdk.json"])
+async def test_notify_skips_push_when_disabled(key_file: str | None) -> None:
     repo = AsyncMock()
     service = NotificationService(repo, realtime=AsyncMock())
     with (
-        patch.object(settings, "FIREBASE_CREDENTIALS_FILE", None),
+        patch.object(settings, "FIREBASE_CREDENTIALS_FILE", key_file),
         patch(
             "app.modules.notifications.tasks.send_push_notifications.kiq",
             new_callable=AsyncMock,
@@ -250,6 +256,15 @@ async def test_notify_skips_push_when_disabled() -> None:
 # --- API ---
 
 
+@pytest_asyncio.fixture(loop_scope="function")
+async def push_token(db_session: AsyncSession) -> AsyncGenerator[str]:
+    """A fake token whose device row is removed afterwards: tests share the dev database."""
+    token = f"fcm-test-{uuid.uuid7().hex}"
+    yield token
+    await db_session.execute(delete(PushDevice).where(PushDevice.token == token))
+    await db_session.commit()
+
+
 async def _devices(db_session: AsyncSession, token: str) -> list[PushDevice]:
     db_session.expire_all()
     result = await db_session.execute(
@@ -260,12 +275,15 @@ async def _devices(db_session: AsyncSession, token: str) -> list[PushDevice]:
 
 @pytest.mark.asyncio
 async def test_register_update_and_unregister_device(
-    async_client: AsyncClient, db_session: AsyncSession, create_mock_user
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+    create_mock_user,
+    push_token: str,
 ) -> None:
     user, access_token = await create_mock_user()
     user_id = user.id
     headers = {"Authorization": f"Bearer {access_token}"}
-    token = f"fcm-{uuid.uuid7().hex}"
+    token = push_token
 
     response = await async_client.put(
         "/api/v1/notifications/push-devices",
@@ -282,8 +300,10 @@ async def test_register_update_and_unregister_device(
     [device] = await _devices(db_session, token)
     assert (device.user_id, device.language) == (user_id, PushLanguage.UK)
 
-    response = await async_client.delete(
-        f"/api/v1/notifications/push-devices/{token}", headers=headers
+    response = await async_client.post(
+        "/api/v1/notifications/push-devices/unregister",
+        json={"token": token},
+        headers=headers,
     )
     assert response.status_code == 204
     assert await _devices(db_session, token) == []
@@ -291,12 +311,15 @@ async def test_register_update_and_unregister_device(
 
 @pytest.mark.asyncio
 async def test_token_moves_to_the_user_who_signs_in(
-    async_client: AsyncClient, db_session: AsyncSession, create_mock_user
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+    create_mock_user,
+    push_token: str,
 ) -> None:
     _, first_token = await create_mock_user()
     second, second_token = await create_mock_user()
     second_id = second.id
-    token = f"fcm-{uuid.uuid7().hex}"
+    token = push_token
 
     for access_token in (first_token, second_token):
         await async_client.put(
@@ -311,18 +334,22 @@ async def test_token_moves_to_the_user_who_signs_in(
 
 @pytest.mark.asyncio
 async def test_cannot_unregister_another_users_device(
-    async_client: AsyncClient, db_session: AsyncSession, create_mock_user
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+    create_mock_user,
+    push_token: str,
 ) -> None:
     owner, _ = await create_mock_user()
     _, other_token = await create_mock_user()
-    token = f"fcm-{uuid.uuid7().hex}"
+    token = push_token
     await PushDeviceRepository(db_session).upsert(
         user_id=owner.id, token=token, language=PushLanguage.EN
     )
     await db_session.commit()
 
-    await async_client.delete(
-        f"/api/v1/notifications/push-devices/{token}",
+    await async_client.post(
+        "/api/v1/notifications/push-devices/unregister",
+        json={"token": token},
         headers={"Authorization": f"Bearer {other_token}"},
     )
 

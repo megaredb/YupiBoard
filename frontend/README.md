@@ -202,7 +202,8 @@ While the app is open no system banner is shown, and tapping a push opens its ev
    `google-services.json` lives in `android/app/` and is committed (client IDs only). Without it
    the push plugin crashes the app when it registers.
 2. Create a service account key (Project settings → Service accounts → Generate new private key),
-   keep it out of the repo, and set its path as `FIREBASE_CREDENTIALS_FILE` in the root `.env`.
+   save it as `secrets/firebase-adminsdk.json` in the repo root (gitignored). That is the default
+   `FIREBASE_CREDENTIALS_FILE` in `.env.example`; relative paths start at the repo root.
    Pushes are sent by the Taskiq worker (`pnpm be worker`); with the variable unset the backend
    sends none.
 

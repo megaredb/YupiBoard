@@ -11,11 +11,31 @@ const pushDataSchema = z.object({
 
 type PushData = z.infer<typeof pushDataSchema>;
 
-// Without Google Play services Firebase never answers; give up instead of waiting forever.
-const TOKEN_TIMEOUT_MS = 15_000;
+/** The Android notification channel every push goes to. The backend sends the same id. */
+const PUSH_CHANNEL_ID = "yupiboard_notifications";
 
 let registeredToken: string | null = null;
 
+/**
+ * Creates the app's notification channel, which users see (and can mute) in Android settings.
+ * Calling it again only updates the name and description, e.g. after a language switch: the
+ * importance is fixed once the channel exists.
+ */
+export async function ensurePushChannel(name: string, description: string): Promise<void> {
+  if (!isNativePlatform()) return;
+  await PushNotifications.createChannel({
+    id: PUSH_CHANNEL_ID,
+    name,
+    description,
+    importance: 4, // High: shows a heads-up banner.
+    // No `visibility`: the lock screen then follows the user's system setting, like other apps.
+  });
+}
+
+/**
+ * No timeout: on a fresh install the first token can take long (more so without Google Play
+ * services), and giving up early would drop it. Firebase reports failure as `registrationError`.
+ */
 async function registerForToken(): Promise<string | null> {
   let finish: (token: string | null) => void = () => {};
   const token = new Promise<string | null>((resolve) => {
@@ -25,12 +45,10 @@ async function registerForToken(): Promise<string | null> {
     PushNotifications.addListener("registration", (result: Token) => finish(result.value)),
     PushNotifications.addListener("registrationError", () => finish(null)),
   ]);
-  const timeout = setTimeout(() => finish(null), TOKEN_TIMEOUT_MS);
   try {
     await PushNotifications.register();
     return await token;
   } finally {
-    clearTimeout(timeout);
     for (const handle of handles) void handle.remove();
   }
 }
