@@ -114,6 +114,14 @@ class Settings(BaseSettings):
     # Redis
     REDIS_URL: str = "redis://127.0.0.1:6379/0"
 
+    # Firebase Cloud Messaging (Android push). Path to the service account JSON key;
+    # push is disabled while it is unset.
+    FIREBASE_CREDENTIALS_FILE: str | None = None
+
+    @property
+    def is_push_enabled(self) -> bool:
+        return self.FIREBASE_CREDENTIALS_FILE is not None
+
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT.lower() == "production"

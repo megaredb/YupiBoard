@@ -12,6 +12,7 @@ import { exitApp, onBackButton } from "@/shared/platform/back-button";
 import { onDeepLink } from "@/shared/platform/deep-links";
 import { initKeyboardState } from "@/shared/platform/keyboard";
 import { initPlatformAttribute } from "@/shared/platform/platform-attribute";
+import { onPushNotificationOpened } from "@/shared/platform/push-notifications";
 import { initTheme } from "@/shared/platform/theme";
 import { endSession, getCachedCurrentUser, sessionTokenStore } from "@/features/auth";
 
@@ -37,6 +38,9 @@ function wireNativeNavigation(router: AppRouter): void {
     else exitApp();
   });
   onDeepLink((href) => void router.navigate({ href }));
+  onPushNotificationOpened(({ event_id: eventId }) => {
+    if (eventId) void router.navigate({ to: "/events/$eventId", params: { eventId } });
+  });
 }
 
 export async function bootstrap(): Promise<{ router: AppRouter; queryClient: QueryClient }> {

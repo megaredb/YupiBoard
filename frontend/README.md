@@ -191,6 +191,21 @@ third-party cookies never show it). On Android the button opens the system accou
 "Google sign-in is not available" on Android almost always means the SHA-1 of the installed
 build is not registered, or the phone has no Google account.
 
+### Push notifications
+
+The Android app receives the same notifications the web bell gets over SSE as Firebase Cloud
+Messaging pushes. The backend writes each push in the app language the device registered with
+(`en` or `uk`); the app re-registers when the user switches language and unregisters on logout.
+While the app is open no system banner is shown, and tapping a push opens its event.
+
+1. In the Firebase project, register the Android app `com.yupiboard.app`. Its
+   `google-services.json` lives in `android/app/` and is committed (client IDs only). Without it
+   the push plugin crashes the app when it registers.
+2. Create a service account key (Project settings → Service accounts → Generate new private key),
+   keep it out of the repo, and set its path as `FIREBASE_CREDENTIALS_FILE` in the root `.env`.
+   Pushes are sent by the Taskiq worker (`pnpm be worker`); with the variable unset the backend
+   sends none.
+
 ### App Links
 
 Links to `/events`, `/events/…`, `/users/…`, `/verify-email` and `/reset-password` open in the app

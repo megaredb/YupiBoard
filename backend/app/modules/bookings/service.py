@@ -25,6 +25,7 @@ from app.modules.events.models import (
 )
 from app.modules.events.repository import EventRepository
 from app.modules.notifications.enums import NotificationType
+from app.modules.notifications.push_copy import PushCopy
 from app.modules.notifications.schemas import NotificationCreate
 from app.modules.notifications.service import NotificationService
 from app.modules.users.enums import UserStatus
@@ -119,6 +120,9 @@ class BookingService:
                             "event_id": str(event.id),
                             "booking_id": str(booking.id),
                         },
+                        push_copy=PushCopy(
+                            params={"event": event.title},
+                        ),
                     )
                 )
             await self._publish_event_update(event)
@@ -156,6 +160,9 @@ class BookingService:
                     "booking_id": str(booking.id),
                     **({"from_waitlist": True} if from_waitlist else {}),
                 },
+                push_copy=PushCopy(
+                    params={"player": _display_name(player), "event": event.title},
+                ),
             )
         )
 
@@ -204,6 +211,9 @@ class BookingService:
                     "host_name": host_name,
                     "from_waitlist": True,
                 },
+                push_copy=PushCopy(
+                    params={"host": host_name},
+                ),
             )
         )
 
@@ -265,6 +275,10 @@ class BookingService:
                 "event_title": event.title,
                 **({"reason": clean_reason} if clean_reason else {}),
             }
+            reason_params = {
+                "event": event.title,
+                **({"reason": clean_reason} if clean_reason else {}),
+            }
             if booking.status == BookingStatus.CONFIRMED:
                 await self.event_repo.update(
                     event, current_confirmed=max(0, event.current_confirmed - 1)
@@ -291,6 +305,9 @@ class BookingService:
                             title="Removed from Event",
                             message=msg,
                             metadata_payload=meta,
+                            push_copy=PushCopy(
+                                params=reason_params,
+                            ),
                         )
                     )
                 await self._promote_from_waitlist(event)
@@ -329,6 +346,9 @@ class BookingService:
                         title="Application Declined",
                         message=msg,
                         metadata_payload=meta,
+                        push_copy=PushCopy(
+                            params=reason_params,
+                        ),
                     )
                 )
             await self._publish_event_update(event)
@@ -363,6 +383,9 @@ class BookingService:
                             "event_id": str(event.id),
                             "booking_id": str(booking.id),
                         },
+                        push_copy=PushCopy(
+                            params={"event": event.title},
+                        ),
                     )
                 )
             return updated
@@ -392,6 +415,9 @@ class BookingService:
                         "event_id": str(event.id),
                         "booking_id": str(booking.id),
                     },
+                    push_copy=PushCopy(
+                        params={"host": host_name},
+                    ),
                 )
             )
         return updated
@@ -432,6 +458,9 @@ class BookingService:
                         "event_id": str(event.id),
                         "booking_id": str(booking.id),
                     },
+                    push_copy=PushCopy(
+                        params={"event": event.title},
+                    ),
                 )
             )
         if was_confirmed:
@@ -504,6 +533,9 @@ class BookingService:
                         "booking_id": str(booking.id),
                         "review_deadline": event.review_deadline.isoformat(),
                     },
+                    push_copy=PushCopy(
+                        params={"event": event.title},
+                    ),
                 )
             )
         await self._publish_event_update(event)

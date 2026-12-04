@@ -1,5 +1,5 @@
 """Notifications module."""
 
-from app.modules.notifications.models import Notification
+from app.modules.notifications.models import Notification, PushDevice
 
-__all__ = ["Notification"]
+__all__ = ["Notification", "PushDevice"]

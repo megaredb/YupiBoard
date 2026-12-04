@@ -53,6 +53,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- @capacitor/push-notifications: Android 13+ asks for this before showing notifications. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- @capacitor/geolocation: "Use GPS" only needs the city, but approximate location comes from
          network lookups and fails without internet; precise location lets the phone use GPS. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />

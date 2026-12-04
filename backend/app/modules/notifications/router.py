@@ -1,13 +1,18 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Path, Query, status
 from fastapi.responses import StreamingResponse
 
 from app.core.realtime import realtime_broker, user_channel
 from app.modules.auth.dependencies import get_current_user
-from app.modules.notifications.dependencies import get_notification_service
+from app.modules.notifications.dependencies import (
+    get_notification_service,
+    get_push_device_service,
+)
+from app.modules.notifications.push_service import PushDeviceService
 from app.modules.notifications.schemas import (
+    PUSH_TOKEN_MAX_LENGTH,
     DeletedCountResponse,
     MarkAllReadResponse,
     NotificationCountsRead,
@@ -16,6 +21,7 @@ from app.modules.notifications.schemas import (
     NotificationMetadataFilter,
     NotificationPage,
     NotificationRead,
+    PushDeviceRegister,
     UnreadCountResponse,
 )
 from app.modules.notifications.service import NotificationService
@@ -40,6 +46,32 @@ async def stream_notifications(
             "X-Accel-Buffering": "no",
         },
     )
+
+
+@router.put(
+    "/push-devices",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Register this device for push notifications, or update its language",
+)
+async def register_push_device(
+    data: PushDeviceRegister,
+    current_user: Annotated[User, Depends(get_current_user)],
+    push_device_service: Annotated[PushDeviceService, Depends(get_push_device_service)],
+) -> None:
+    await push_device_service.register(current_user.id, data)
+
+
+@router.delete(
+    "/push-devices/{token}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Stop push notifications to this device (call before logging out)",
+)
+async def unregister_push_device(
+    token: Annotated[str, Path(min_length=1, max_length=PUSH_TOKEN_MAX_LENGTH)],
+    current_user: Annotated[User, Depends(get_current_user)],
+    push_device_service: Annotated[PushDeviceService, Depends(get_push_device_service)],
+) -> None:
+    await push_device_service.unregister(current_user.id, token)
 
 
 @router.get(

@@ -48,3 +48,23 @@ NOTIFICATION_CATEGORY: dict[NotificationType, NotificationCategory] = {
 
 def types_for(category: NotificationCategory) -> list[NotificationType]:
     return [t for t, c in NOTIFICATION_CATEGORY.items() if c is category]
+
+
+class PushLanguage(StrEnum):
+    """App languages a push notification can be written in (the frontend's locales)."""
+
+    EN = "en"
+    UK = "uk"
+
+
+class PushVariant(StrEnum):
+    """Another wording for a notification type that is sent in more than one situation."""
+
+    EVENT_CANCELLED_BY_ACCOUNT_DELETION = "EVENT_CANCELLED_BY_ACCOUNT_DELETION"
+    REVIEW_REMINDER_FOR_ORGANIZER = "REVIEW_REMINDER_FOR_ORGANIZER"
+
+
+PUSH_VARIANT_TYPE: dict[PushVariant, NotificationType] = {
+    PushVariant.EVENT_CANCELLED_BY_ACCOUNT_DELETION: NotificationType.EVENT_CANCELLED,
+    PushVariant.REVIEW_REMINDER_FOR_ORGANIZER: NotificationType.REVIEW_REMINDER,
+}
