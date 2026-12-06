@@ -87,6 +87,13 @@ class Settings(BaseSettings):
     ]
     FRONTEND_URL: str = "https://yupiboard.localhost"
 
+    # Stripe (empty secret key disables payments)
+    STRIPE_SECRET_KEY: str = ""
+    STRIPE_WEBHOOK_SECRET: str = ""
+    STRIPE_CURRENCY: str = "uah"
+    STRIPE_TIMEOUT_SECONDS: float = 10.0
+    STRIPE_MAX_NETWORK_RETRIES: int = 2
+
     # Google OAuth
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
