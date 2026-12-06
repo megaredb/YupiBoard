@@ -1,3 +1,4 @@
+from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -93,6 +94,12 @@ class Settings(BaseSettings):
     STRIPE_CURRENCY: str = "uah"
     STRIPE_TIMEOUT_SECONDS: float = 10.0
     STRIPE_MAX_NETWORK_RETRIES: int = 2
+
+    PROMOTION_PRICE_PER_DAY: Decimal = Decimal("50.00")
+    # How long a Stripe Checkout page stays payable (Stripe allows 30 min .. 24 h).
+    PROMOTION_CHECKOUT_TTL_MINUTES: int = 60
+    # Pending payments older than this are checked against Stripe by a background task.
+    PROMOTION_RECONCILE_AFTER_MINUTES: int = 15
 
     # Google OAuth
     GOOGLE_CLIENT_ID: str = ""
