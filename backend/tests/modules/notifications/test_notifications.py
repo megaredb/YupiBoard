@@ -66,7 +66,11 @@ def test_types_for_category() -> None:
         NotificationCategory.EVENT_UPDATES
     )
     assert NotificationType.REMINDER_2H in types_for(NotificationCategory.EVENT_UPDATES)
-    assert types_for(NotificationCategory.SYSTEM) == []
+    assert set(types_for(NotificationCategory.SYSTEM)) == {
+        NotificationType.USER_VIOLATION_RECORDED,
+        NotificationType.ACCOUNT_TEMPORARILY_BANNED,
+        NotificationType.ACCOUNT_UNBANNED,
+    }
 
 
 # --- schemas ---

@@ -1,20 +1,27 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, status
 
 from app.core.exceptions import BadRequestException
 from app.modules.auth.dependencies import get_current_superuser
 from app.modules.events.models import EventStatus
 from app.modules.events.schemas import EventRead, Latitude, Longitude, SortOrder
-from app.modules.moderation.dependencies import get_moderation_service
+from app.modules.moderation.dependencies import (
+    get_moderation_service,
+    get_user_violation_service,
+)
 from app.modules.moderation.schemas import (
     AdminAuditLogPage,
+    AdminUserViolationPage,
     EventRejectRequest,
     ModerationQueuePage,
     ModerationSortBy,
+    UserViolationCreate,
+    UserViolationRecordResult,
 )
 from app.modules.moderation.service import ModerationService
+from app.modules.moderation.violation_service import UserViolationService
 from app.modules.users.models import User
 
 router = APIRouter(
@@ -110,4 +117,58 @@ async def list_audit_logs(
         limit=limit,
         target_entity=target_entity,
         action_type=action_type,
+    )
+
+
+@router.get(
+    "/violations",
+    response_model=AdminUserViolationPage,
+    summary="List recorded user violations (admin only)",
+)
+async def list_user_violations(
+    service: Annotated[
+        UserViolationService, Depends(get_user_violation_service)
+    ],
+    user_id: Annotated[uuid.UUID | None, Query()] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> AdminUserViolationPage:
+    items, total, total_pages = await service.list_for_admin(
+        user_id=user_id, page=page, limit=limit
+    )
+    return AdminUserViolationPage(
+        items=list(items), total=total, page=page, total_pages=total_pages
+    )
+
+
+@router.post(
+    "/users/{user_id}/violations",
+    response_model=UserViolationRecordResult,
+    status_code=status.HTTP_201_CREATED,
+    summary="Record a user violation (admin only)",
+)
+async def record_user_violation(
+    user_id: uuid.UUID,
+    payload: UserViolationCreate,
+    admin: Annotated[User, Depends(get_current_superuser)],
+    service: Annotated[
+        UserViolationService, Depends(get_user_violation_service)
+    ],
+) -> UserViolationRecordResult:
+    violation, user, recent_count, auto_banned = await service.record_violation(
+        user_id, admin, payload.reason
+    )
+    return UserViolationRecordResult(
+        violation={
+            "id": violation.id,
+            "user_id": user.id,
+            "user_email": user.email,
+            "admin_id": violation.admin_id,
+            "reason": violation.reason,
+            "created_at": violation.created_at,
+            "user_status": user.status,
+            "banned_until": user.banned_until,
+        },
+        violations_in_last_30_days=recent_count,
+        auto_banned=auto_banned,
     )

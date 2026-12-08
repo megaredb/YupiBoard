@@ -7,6 +7,9 @@ from app.core.schemas import MessageResponse
 from app.core.storage import MediaService, get_media_service
 from app.core.types import UUID7
 from app.modules.auth.dependencies import get_current_superuser, get_current_user
+from app.modules.moderation.dependencies import get_user_violation_service
+from app.modules.moderation.schemas import UserViolationHistoryPage
+from app.modules.moderation.violation_service import UserViolationService
 from app.modules.users.dependencies import get_user_service
 from app.modules.users.models import User
 from app.modules.users.schemas import (
@@ -26,6 +29,22 @@ async def get_current_user_profile(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> UserRead:
     return UserRead.model_validate(current_user)
+
+
+@router.get(
+    "/me/violations",
+    response_model=UserViolationHistoryPage,
+    summary="List the current user's violation history",
+)
+async def list_my_violations(
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[
+        UserViolationService, Depends(get_user_violation_service)
+    ],
+    page: Annotated[int, Query(ge=1)] = 1,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> UserViolationHistoryPage:
+    return await service.list_for_user(current_user.id, page=page, limit=limit)
 
 
 @router.patch("/me", response_model=UserRead)

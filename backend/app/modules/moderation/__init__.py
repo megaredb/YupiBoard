@@ -1,10 +1,15 @@
-"""Moderation module: automated pre-checks, admin review queue, and audit logs."""
+"""Moderation module: automated checks, review queues, violations, and audit logs."""
 
-from app.modules.moderation.models import AdminAuditLog, AuditActionType
-from app.modules.moderation.repository import AuditLogRepository
+from app.modules.moderation.models import AdminAuditLog, AuditActionType, UserViolation
+from app.modules.moderation.repository import (
+    AuditLogRepository,
+    UserViolationRepository,
+)
 
 __all__ = [
     "AdminAuditLog",
     "AuditActionType",
     "AuditLogRepository",
+    "UserViolation",
+    "UserViolationRepository",
 ]

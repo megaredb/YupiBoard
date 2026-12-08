@@ -1,10 +1,12 @@
 import uuid
 from collections.abc import Sequence
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.repositories import BaseRepository
+from app.modules.users.enums import UserStatus
 from app.modules.users.models import User
 
 
@@ -26,6 +28,20 @@ class UserRepository(BaseRepository[User]):
             select(User).where(User.id == user_id).with_for_update()
         )
         return result.scalar_one_or_none()
+
+    async def lock_expired_auto_bans(self, at: datetime) -> Sequence[User]:
+        result = await self.session.execute(
+            select(User)
+            .where(
+                User.status == UserStatus.BANNED,
+                User.is_deleted.is_(False),
+                User.banned_until.is_not(None),
+                User.banned_until <= at,
+            )
+            .order_by(User.banned_until, User.id)
+            .with_for_update(skip_locked=True)
+        )
+        return result.scalars().all()
 
     async def get_by_email(self, email: str) -> User | None:
         query = select(User).where(User.email == email.strip().lower())
