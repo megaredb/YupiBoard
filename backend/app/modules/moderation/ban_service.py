@@ -23,6 +23,7 @@ from app.modules.moderation.repository import (
     UserViolationRepository,
 )
 from app.modules.notifications.enums import NotificationType
+from app.modules.notifications.push_copy import PushCopy
 from app.modules.notifications.schemas import NotificationCreate
 from app.modules.notifications.service import NotificationService
 from app.modules.users.enums import UserStatus
@@ -254,6 +255,8 @@ class BanManagementService:
                             "Your temporary account ban has expired. "
                             "You can sign in again."
                         ),
+                        dedup_key=f"ACCOUNT_UNBANNED:{ban.id}",
+                        push_copy=PushCopy(),
                     )
                 )
             except Exception:
@@ -280,7 +283,7 @@ class BanManagementService:
                     booking.event_id,
                     booking.id,
                     ban.user_id,
-                    datetime.now(UTC),
+                    now,
                 )
             user = await self.user_repo.get_by_id(ban.user_id)
             if (
@@ -290,21 +293,33 @@ class BanManagementService:
                 and user.banned_until == ban.expires_at
                 and now < ban.expires_at
             ):
-                await self.notification_service.notify(
-                    NotificationCreate(
-                        user_id=ban.user_id,
-                        notification_type=NotificationType.ACCOUNT_TEMPORARILY_BANNED,
-                        title="Account temporarily banned",
-                        message=(
-                            "Your account has been temporarily banned for 30 days "
-                            f"until {ban.expires_at.isoformat()}."
-                        ),
-                        metadata_payload={
-                            "ban_id": str(ban.id),
-                            "banned_until": ban.expires_at.isoformat(),
-                        },
-                    )
+                formatted_until = ban.expires_at.astimezone(UTC).strftime(
+                    "%d.%m.%Y %H:%M UTC"
                 )
+                try:
+                    await self.notification_service.notify(
+                        NotificationCreate(
+                            user_id=ban.user_id,
+                            notification_type=NotificationType.ACCOUNT_TEMPORARILY_BANNED,
+                            title="Account temporarily banned",
+                            message=(
+                                "Your account has been temporarily banned for 30 days "
+                                f"until {ban.expires_at.isoformat()}."
+                            ),
+                            metadata_payload={
+                                "ban_id": str(ban.id),
+                                "banned_until": ban.expires_at.isoformat(),
+                            },
+                            dedup_key=f"ACCOUNT_TEMPORARILY_BANNED:{ban.id}",
+                            push_copy=PushCopy(params={"until": formatted_until}),
+                        )
+                    )
+                except Exception:
+                    logger.exception(
+                        "Could not notify user %s about account ban %s",
+                        ban.user_id,
+                        ban.id,
+                    )
             await self.ban_repo.update(ban, effects_processed_at=now)
         return len(pending)
 
@@ -313,26 +328,34 @@ class BanManagementService:
     ) -> None:
         events = await self.event_repo.lock_cancellable_for_organizer(organizer_id, now)
         for event in events:
-            if (
-                event.status == EventStatus.PUBLISHED
-                and event.start_datetime <= datetime.now(UTC)
-            ):
+            if event.status == EventStatus.PUBLISHED and event.start_datetime <= now:
                 continue
             recipient_ids = await self.event_repo.get_active_booking_user_ids(event.id)
             await self.event_repo.cancel_event(event)
             if recipient_ids:
-                await self.notification_service.notify_many(
-                    [
-                        NotificationCreate(
-                            user_id=recipient_id,
-                            notification_type=NotificationType.EVENT_CANCELLED,
-                            title="Event Cancelled",
-                            message=(f"The event {event.title} has been cancelled."),
-                            metadata_payload={"event_id": str(event.id)},
-                        )
-                        for recipient_id in recipient_ids
-                    ]
-                )
+                try:
+                    await self.notification_service.notify_many(
+                        [
+                            NotificationCreate(
+                                user_id=recipient_id,
+                                notification_type=NotificationType.EVENT_CANCELLED,
+                                title="Event Cancelled",
+                                message=(
+                                    f"The event {event.title} has been cancelled."
+                                ),
+                                metadata_payload={"event_id": str(event.id)},
+                                dedup_key=(
+                                    f"EVENT_CANCELLED_BAN:{event.id}:{recipient_id}"
+                                ),
+                                push_copy=PushCopy(params={"event": event.title}),
+                            )
+                            for recipient_id in recipient_ids
+                        ]
+                    )
+                except Exception:
+                    logger.exception(
+                        "Could not notify participants of cancelled event %s", event.id
+                    )
             await realtime_broker.publish_event_update(
                 event.id,
                 "event.updated",
