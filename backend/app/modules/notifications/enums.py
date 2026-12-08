@@ -19,6 +19,10 @@ class NotificationType(StrEnum):
     NEW_EVENT_FROM_FOLLOWED = "NEW_EVENT_FROM_FOLLOWED"
     REVIEW_REMINDER = "REVIEW_REMINDER"
     ATTENDANCE_MARKED = "ATTENDANCE_MARKED"
+    # Payments
+    PROMOTION_ACTIVATED = "PROMOTION_ACTIVATED"
+    PROMOTION_FAILED = "PROMOTION_FAILED"
+    PROMOTION_REFUNDED = "PROMOTION_REFUNDED"
 
 
 class NotificationCategory(StrEnum):
@@ -43,6 +47,9 @@ NOTIFICATION_CATEGORY: dict[NotificationType, NotificationCategory] = {
     NotificationType.NEW_EVENT_FROM_FOLLOWED: NotificationCategory.EVENT_UPDATES,
     NotificationType.REVIEW_REMINDER: NotificationCategory.EVENT_UPDATES,
     NotificationType.ATTENDANCE_MARKED: NotificationCategory.EVENT_UPDATES,
+    NotificationType.PROMOTION_ACTIVATED: NotificationCategory.SYSTEM,
+    NotificationType.PROMOTION_FAILED: NotificationCategory.SYSTEM,
+    NotificationType.PROMOTION_REFUNDED: NotificationCategory.SYSTEM,
 }
 
 

@@ -42,6 +42,9 @@ _TITLES: dict[PushLanguage, dict[NotificationType, str]] = {
         NotificationType.NEW_EVENT_FROM_FOLLOWED: "New Event Created",
         NotificationType.REVIEW_REMINDER: "Rate Your Game Night",
         NotificationType.ATTENDANCE_MARKED: "Attendance Confirmed",
+        NotificationType.PROMOTION_ACTIVATED: "Event Promoted",
+        NotificationType.PROMOTION_FAILED: "Promotion Payment Failed",
+        NotificationType.PROMOTION_REFUNDED: "Promotion Refunded",
     },
     PushLanguage.UK: {
         NotificationType.BOOKING_REQUESTED: "Нова заявка",
@@ -59,6 +62,9 @@ _TITLES: dict[PushLanguage, dict[NotificationType, str]] = {
         NotificationType.NEW_EVENT_FROM_FOLLOWED: "Створено нову подію",
         NotificationType.REVIEW_REMINDER: "Оцініть ігровий вечір",
         NotificationType.ATTENDANCE_MARKED: "Присутність підтверджено",
+        NotificationType.PROMOTION_ACTIVATED: "Подію просунуто",
+        NotificationType.PROMOTION_FAILED: "Оплата просування не пройшла",
+        NotificationType.PROMOTION_REFUNDED: "Кошти за просування повернено",
     },
 }
 
