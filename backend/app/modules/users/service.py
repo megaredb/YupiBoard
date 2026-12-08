@@ -119,11 +119,20 @@ class UserService:
 
         hashed_password = get_password_hash(new_password)
         updated_user = await self.user_repo.update(
-            user, hashed_password=hashed_password
+            user,
+            hashed_password=hashed_password,
+            session_version=user.session_version + 1,
         )
         if self.token_repo:
             await self.token_repo.revoke_all_for_user(user.id)
         return updated_user
+
+    async def accept_terms(self, user: User, terms_version: str) -> User:
+        return await self.user_repo.update(
+            user,
+            terms_version=terms_version.strip(),
+            terms_accepted_at=datetime.now(UTC),
+        )
 
     async def request_email_change(
         self,

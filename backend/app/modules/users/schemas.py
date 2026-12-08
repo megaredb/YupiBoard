@@ -108,6 +108,8 @@ class UserRead(UserBase):
     is_superuser: bool
     has_password: bool
     profile_completed_at: datetime | None = None
+    terms_version: str | None = None
+    terms_accepted_at: datetime | None = None
 
     @field_serializer("avatar_url", "banner_url")
     @classmethod
@@ -120,3 +122,7 @@ class UserRead(UserBase):
 class EmailChangeRequest(BaseModel):
     new_email: EmailStr
     current_password: str | None = Field(default=None, max_length=128)
+
+
+class AcceptTermsRequest(BaseModel):
+    terms_version: str = Field(min_length=1, max_length=20)

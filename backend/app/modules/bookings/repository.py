@@ -248,22 +248,32 @@ class BookingRepository(BaseRepository[Booking]):
         )
         return result.scalars().all()
 
-    async def mark_unmarked_as_no_show(self, ended_before: datetime) -> int:
-        """CONFIRMED -> NO_SHOW for completed events that ended before the cutoff."""
-        closed_events = select(Event.id).where(
-            Event.status == EventStatus.COMPLETED,
-            Event.end_datetime <= ended_before,
-        )
+    async def mark_unmarked_as_attended(
+        self, ended_before: datetime
+    ) -> list[ClosedBookingRow]:
+        """CONFIRMED -> ATTENDED for completed events whose 48h review window expired
+        without an explicit organizer mark (SRS 3.2.22.3, BR-05)."""
         result = await self.session.execute(
             update(Booking)
             .where(
+                Booking.event_id == Event.id,
+                Event.status == EventStatus.COMPLETED,
+                Event.end_datetime <= ended_before,
                 Booking.status == BookingStatus.CONFIRMED,
-                Booking.event_id.in_(closed_events),
             )
-            .values(status=BookingStatus.NO_SHOW)
+            .values(status=BookingStatus.ATTENDED)
+            .returning(Booking.id, Booking.event_id, Booking.user_id, Event.title)
             .execution_options(synchronize_session=False)
         )
-        return int(getattr(result, "rowcount", 0) or 0)
+        return [
+            ClosedBookingRow(
+                booking_id=row[0],
+                event_id=row[1],
+                user_id=row[2],
+                event_title=row[3],
+            )
+            for row in result.all()
+        ]
 
     async def close_open_requests_of_started_events(
         self, now: datetime

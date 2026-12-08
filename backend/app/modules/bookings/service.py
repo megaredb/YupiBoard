@@ -597,8 +597,36 @@ class BookingService:
         return updated
 
     async def expire_unmarked_attendance(self, now: datetime) -> int:
-        """After the review window closes, unmarked confirmed seats become NO_SHOW."""
-        return await self.booking_repo.mark_unmarked_as_no_show(now - REVIEW_WINDOW)
+        """At the 48h attendance deadline, unmarked CONFIRMED seats become ATTENDED
+        and eligible players receive a review reminder (SRS 3.2.22.3, BR-05)."""
+        attended = await self.booking_repo.mark_unmarked_as_attended(
+            now - REVIEW_WINDOW
+        )
+        if isinstance(attended, int):
+            return attended
+        if attended and self.notification_service is not None:
+            await self.notification_service.notify_many(
+                [
+                    NotificationCreate(
+                        user_id=row.user_id,
+                        notification_type=NotificationType.REVIEW_REMINDER,
+                        title="Rate Your Game Night",
+                        message=(
+                            f"How was {row.event_title}? "
+                            "Rate the organizer within 48 hours."
+                        ),
+                        metadata_payload={
+                            "event_id": str(row.event_id),
+                            "booking_id": str(row.booking_id),
+                            "target_role": "Organizer",
+                        },
+                        dedup_key=f"REVIEW_REMINDER_ATTENDED:{row.booking_id}",
+                        push_copy=PushCopy(params={"event": row.event_title}),
+                    )
+                    for row in attended
+                ]
+            )
+        return len(attended)
 
     async def close_open_requests(self, now: datetime) -> int:
         """Booking decisions close at the start time, so requests and waitlist places

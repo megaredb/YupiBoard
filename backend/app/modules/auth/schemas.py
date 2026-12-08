@@ -15,6 +15,7 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     first_name: str | None = Field(default=None, max_length=50)
     last_name: str | None = Field(default=None, max_length=50)
+    terms_version: str | None = Field(default=None, max_length=20)
 
 
 class TokenResponse(BaseModel):
@@ -30,6 +31,7 @@ class RefreshRequest(BaseModel):
 
 class GoogleAuthRequest(BaseModel):
     id_token: str
+    terms_version: str | None = Field(default=None, max_length=20)
 
 
 class EmailVerifyRequest(BaseModel):

@@ -27,6 +27,7 @@ from app.modules.subscriptions.repository import SubscriptionRepository
 from app.modules.users.dependencies import get_user_service
 from app.modules.users.models import User
 from app.modules.users.schemas import (
+    AcceptTermsRequest,
     EmailChangeRequest,
     PasswordChangeRequest,
     UserPublicRead,
@@ -85,6 +86,20 @@ async def update_current_user_profile(
     user_service: Annotated[UserService, Depends(get_user_service)],
 ) -> UserRead:
     updated = await user_service.update_profile(current_user, data)
+    return UserRead.model_validate(updated)
+
+
+@router.post(
+    "/me/accept-terms",
+    response_model=UserRead,
+    summary="Record acceptance of the current Terms of Service and Privacy Policy",
+)
+async def accept_terms(
+    data: AcceptTermsRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    user_service: Annotated[UserService, Depends(get_user_service)],
+) -> UserRead:
+    updated = await user_service.accept_terms(current_user, data.terms_version)
     return UserRead.model_validate(updated)
 
 
