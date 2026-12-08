@@ -14,6 +14,7 @@ from app.core.exceptions import (
 from app.modules.events.models import Event, EventStatus
 from app.modules.events.repository import EventRepository
 from app.modules.notifications.enums import NotificationType
+from app.modules.notifications.push_copy import PushCopy
 from app.modules.notifications.schemas import NotificationCreate
 from app.modules.notifications.service import NotificationService
 from app.modules.payments.client import StripeClient, to_minor_units
@@ -68,6 +69,7 @@ def _is_eligible(event: Event | None, now: datetime) -> bool:
         and event.start_datetime > now
     )
 
+
 def _matches(
     pending: PromotionTransaction, quote: PromotionQuote, now: datetime
 ) -> bool:
@@ -78,6 +80,7 @@ def _matches(
         and pending.checkout_expires_at is not None
         and pending.checkout_expires_at > now + CHECKOUT_REUSE_MARGIN
     )
+
 
 def _check_amount(
     transaction: PromotionTransaction, session: CheckoutSessionData
@@ -332,11 +335,13 @@ class PromotionService:
             status=PromotionStatus.SUCCESS,
             payment_intent_id=session.payment_intent_id,
         )
+        formatted_until = _format_date(promoted_until)
         await self._notify(
             transaction,
             NotificationType.PROMOTION_ACTIVATED,
             "Event Promoted",
-            f"Event {event.title} is promoted until {_format_date(promoted_until)}.",
+            f"Event {event.title} is promoted until {formatted_until}.",
+            push_copy=PushCopy(params={"event": event.title, "until": formatted_until}),
         )
         return transaction
 
@@ -371,6 +376,7 @@ class PromotionService:
             "Promotion Refunded",
             f"The event {title} can no longer be promoted, "
             "so the payment has been refunded.",
+            push_copy=PushCopy(params={"event": title}),
         )
         return transaction
 
@@ -389,6 +395,7 @@ class PromotionService:
             NotificationType.PROMOTION_FAILED,
             "Promotion Payment Failed",
             "Payment failed, the event was not promoted.",
+            push_copy=PushCopy(),
         )
         return transaction
 
@@ -398,6 +405,8 @@ class PromotionService:
         notification_type: NotificationType,
         title: str,
         message: str,
+        *,
+        push_copy: PushCopy | None = None,
     ) -> None:
         if self.notification_service is None:
             return
@@ -411,5 +420,6 @@ class PromotionService:
                     "event_id": str(transaction.event_id),
                     "transaction_id": str(transaction.id),
                 },
+                push_copy=push_copy,
             )
         )

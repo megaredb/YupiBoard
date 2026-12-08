@@ -68,6 +68,9 @@ class Notification(Base, UUIDMixin):
     metadata_payload: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB, nullable=True
     )
+    dedup_key: Mapped[str | None] = mapped_column(
+        String(200), unique=True, nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

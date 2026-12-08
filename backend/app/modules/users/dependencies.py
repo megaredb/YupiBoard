@@ -11,8 +11,10 @@ from app.modules.bookings.repository import BookingRepository
 from app.modules.bookings.service import BookingService
 from app.modules.events.repository import EventRepository
 from app.modules.favorites.repository import FavoriteRepository
+from app.modules.notifications.push_repository import PushDeviceRepository
 from app.modules.notifications.repository import NotificationRepository
 from app.modules.notifications.service import NotificationService
+from app.modules.subscriptions.repository import SubscriptionRepository
 from app.modules.users.repository import UserRepository
 from app.modules.users.service import UserService
 
@@ -49,5 +51,7 @@ def get_user_service(
         favorite_repo=FavoriteRepository(session),
         notification_repo=notification_repo,
         notification_service=notification_service,
+        push_device_repo=PushDeviceRepository(session),
+        subscription_repo=SubscriptionRepository(session),
         storage=storage,
     )

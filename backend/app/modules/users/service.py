@@ -35,6 +35,8 @@ if TYPE_CHECKING:
     from app.modules.bookings.service import BookingService
     from app.modules.events.repository import EventRepository
     from app.modules.favorites.repository import FavoriteRepository
+    from app.modules.notifications.push_repository import PushDeviceRepository
+    from app.modules.subscriptions.repository import SubscriptionRepository
 
 logger = logging.getLogger("yupiboard.users")
 
@@ -53,6 +55,8 @@ class UserService:
         favorite_repo: FavoriteRepository | None = None,
         notification_repo: NotificationRepository | None = None,
         notification_service: NotificationService | None = None,
+        push_device_repo: PushDeviceRepository | None = None,
+        subscription_repo: SubscriptionRepository | None = None,
         storage: BaseStorage | None = None,
         realtime: RealtimeBroker | None = None,
     ) -> None:
@@ -66,6 +70,8 @@ class UserService:
         self.favorite_repo = favorite_repo
         self.notification_repo = notification_repo
         self.notification_service = notification_service
+        self.push_device_repo = push_device_repo
+        self.subscription_repo = subscription_repo
         self.storage = storage
         self.realtime = realtime if realtime is not None else realtime_broker
 
@@ -241,6 +247,10 @@ class UserService:
             await self.favorite_repo.delete_all_for_user(user.id)
         if self.notification_repo is not None:
             await self.notification_repo.delete_all_for_user(user.id)
+        if self.push_device_repo is not None:
+            await self.push_device_repo.delete_all_for_user(user.id)
+        if self.subscription_repo is not None:
+            await self.subscription_repo.delete_all_for_user(user.id)
 
         if self.storage is not None:
             for media_url in (user.avatar_url, user.banner_url):

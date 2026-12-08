@@ -19,6 +19,7 @@ from app.modules.moderation.models import AdminAuditLog  # noqa: F401
 from app.modules.notifications.models import Notification, PushDevice  # noqa: F401
 from app.modules.promotions.models import PromotionTransaction  # noqa: F401
 from app.modules.reviews.models import Review  # noqa: F401
+from app.modules.subscriptions.models import OrganizerSubscription  # noqa: F401
 from app.modules.users.models import User  # noqa: F401
 
 config = context.config

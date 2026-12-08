@@ -5,6 +5,7 @@ from math import ceil
 from typing import Any
 
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.repositories import BaseRepository
@@ -30,7 +31,7 @@ class NotificationRepository(BaseRepository[Notification]):
         types: Sequence[NotificationType] | None = None,
         is_read: bool | None = None,
         page: int = 1,
-        limit: int = 10,
+        limit: int = 20,
     ) -> tuple[Sequence[Notification], int, int]:
         filters = [Notification.user_id == user_id]
         if types is not None:
@@ -86,13 +87,18 @@ class NotificationRepository(BaseRepository[Notification]):
         title: str,
         message: str,
         metadata_payload: dict[str, Any] | None = None,
+        dedup_key: str | None = None,
     ) -> Notification:
+        extra: dict[str, Any] = {}
+        if dedup_key is not None:
+            extra["dedup_key"] = dedup_key
         return await self.create(
             user_id=user_id,
             notification_type=notification_type,
             title=title,
             message=message,
             metadata_payload=metadata_payload,
+            **extra,
         )
 
     async def create_many(
@@ -102,6 +108,25 @@ class NotificationRepository(BaseRepository[Notification]):
         self.session.add_all(notification_instances)
         await self.session.flush()
         return notification_instances
+
+    async def create_many_dedup(
+        self, notifications: Sequence[dict[str, Any]]
+    ) -> Sequence[Notification]:
+        """Insert notifications skipping any row whose dedup_key already exists."""
+        if not notifications:
+            return []
+        rows = [
+            {"id": uuid.uuid7(), **data} if "id" not in data else dict(data)
+            for data in notifications
+        ]
+        stmt = (
+            pg_insert(Notification)
+            .values(rows)
+            .on_conflict_do_nothing(index_elements=[Notification.dedup_key])
+            .returning(Notification)
+        )
+        result = await self.session.execute(stmt)
+        return result.scalars().all()
 
     async def set_read_status(
         self, notification: Notification, *, is_read: bool

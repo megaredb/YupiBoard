@@ -31,6 +31,7 @@ _TITLES: dict[PushLanguage, dict[NotificationType, str]] = {
         NotificationType.BOOKING_APPROVED: "Application Approved",
         NotificationType.BOOKING_REJECTED: "Application Declined",
         NotificationType.BOOKING_CANCELLED_BY_PLAYER: "Booking Cancelled",
+        NotificationType.BOOKING_CANCELLED_BY_SYSTEM: "Booking Closed",
         NotificationType.BOOKING_REMOVED_BY_ORGANIZER: "Removed from Event",
         NotificationType.WAITLIST_PROMOTED: "Added to Waitlist",
         NotificationType.EVENT_APPROVED: "Event Approved",
@@ -51,6 +52,7 @@ _TITLES: dict[PushLanguage, dict[NotificationType, str]] = {
         NotificationType.BOOKING_APPROVED: "Заявку підтверджено",
         NotificationType.BOOKING_REJECTED: "Заявку відхилено",
         NotificationType.BOOKING_CANCELLED_BY_PLAYER: "Бронювання скасовано",
+        NotificationType.BOOKING_CANCELLED_BY_SYSTEM: "Заявку закрито",
         NotificationType.BOOKING_REMOVED_BY_ORGANIZER: "Вас вилучено з події",
         NotificationType.WAITLIST_PROMOTED: "Вас додано в чергу",
         NotificationType.EVENT_APPROVED: "Подію схвалено",
@@ -80,6 +82,9 @@ _MESSAGES: dict[PushLanguage, dict[NotificationType | PushVariant, str]] = {
         NotificationType.BOOKING_CANCELLED_BY_PLAYER: (
             "A player cancelled their booking for {event}."
         ),
+        NotificationType.BOOKING_CANCELLED_BY_SYSTEM: (
+            "Your open booking for {event} was closed because the event has started."
+        ),
         NotificationType.BOOKING_REMOVED_BY_ORGANIZER: (
             "The organizer has removed your confirmed seat for {event}."
         ),
@@ -106,6 +111,24 @@ _MESSAGES: dict[PushLanguage, dict[NotificationType | PushVariant, str]] = {
             "Your attendance at {event} was confirmed. You can now rate the "
             "organizer until 48 hours after the event ends."
         ),
+        NotificationType.REMINDER_24H: (
+            "{event} starts tomorrow at {time} ({address})."
+        ),
+        NotificationType.REMINDER_2H: (
+            "{event} starts in 2 hours at {time} ({address})."
+        ),
+        NotificationType.NEW_EVENT_FROM_FOLLOWED: (
+            "{host} published a new event: {event}."
+        ),
+        NotificationType.PROMOTION_ACTIVATED: (
+            "Event {event} is promoted until {until}."
+        ),
+        NotificationType.PROMOTION_FAILED: (
+            "Payment failed, the event was not promoted."
+        ),
+        NotificationType.PROMOTION_REFUNDED: (
+            "The event {event} can no longer be promoted, so the payment has been refunded."
+        ),
     },
     PushLanguage.UK: {
         NotificationType.BOOKING_REQUESTED: (
@@ -119,6 +142,9 @@ _MESSAGES: dict[PushLanguage, dict[NotificationType | PushVariant, str]] = {
         ),
         NotificationType.BOOKING_CANCELLED_BY_PLAYER: (
             "Гравець скасував бронювання на «{event}»."
+        ),
+        NotificationType.BOOKING_CANCELLED_BY_SYSTEM: (
+            "Вашу відкриту заявку на подію «{event}» закрито, бо подія вже розпочалася."
         ),
         NotificationType.BOOKING_REMOVED_BY_ORGANIZER: (
             "Організатор скасував ваше підтверджене місце на події «{event}»."
@@ -141,6 +167,22 @@ _MESSAGES: dict[PushLanguage, dict[NotificationType | PushVariant, str]] = {
         NotificationType.ATTENDANCE_MARKED: (
             "Вашу присутність на події «{event}» підтверджено. Ви можете оцінити "
             "організатора протягом 48 годин після завершення події."
+        ),
+        NotificationType.REMINDER_24H: (
+            "Подія «{event}» розпочнеться завтра о {time} ({address})."
+        ),
+        NotificationType.REMINDER_2H: (
+            "Подія «{event}» розпочнеться за 2 години о {time} ({address})."
+        ),
+        NotificationType.NEW_EVENT_FROM_FOLLOWED: (
+            "{host} опублікував(ла) нову подію: «{event}»."
+        ),
+        NotificationType.PROMOTION_ACTIVATED: ("Подію «{event}» просунуто до {until}."),
+        NotificationType.PROMOTION_FAILED: (
+            "Оплата не пройшла, просування події не активовано."
+        ),
+        NotificationType.PROMOTION_REFUNDED: (
+            "Подію «{event}» більше не можна просувати, тому оплату повернуто."
         ),
     },
 }
