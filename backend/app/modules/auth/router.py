@@ -127,7 +127,7 @@ async def google_auth(
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> TokenResponse:
     user, access_token, refresh_token = await auth_service.google_authenticate(
-        data.id_token
+        data.id_token, terms_version=data.terms_version
     )
     _set_auth_cookies(response, refresh_token)
     return TokenResponse(

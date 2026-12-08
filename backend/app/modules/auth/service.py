@@ -96,6 +96,12 @@ class AuthService:
             raise ConflictException("User with this email is already registered")
 
         hashed_pwd = get_password_hash(data.password)
+        terms_fields: dict[str, Any] = {}
+        if data.terms_version:
+            terms_fields = {
+                "terms_version": data.terms_version,
+                "terms_accepted_at": datetime.now(UTC),
+            }
         user = await self.user_repo.create(
             email=data.email.strip().lower(),
             hashed_password=hashed_pwd,
@@ -103,6 +109,7 @@ class AuthService:
             last_name=data.last_name,
             is_verified=False,
             is_superuser=False,
+            **terms_fields,
         )
 
         # Generate verification token and send mail
@@ -246,7 +253,11 @@ class AuthService:
             await self.action_token_repo.mark_used(action_token)
 
         hashed_pwd = get_password_hash(new_password)
-        updated_user = await self.user_repo.update(user, hashed_password=hashed_pwd)
+        updated_user = await self.user_repo.update(
+            user,
+            hashed_password=hashed_pwd,
+            session_version=user.session_version + 1,
+        )
         # Revoke all previous refresh tokens on password change
         await self.token_repo.revoke_all_for_user(user.id)
         return updated_user
@@ -349,12 +360,17 @@ class AuthService:
                 raise ConflictException("Email address is already in use")
 
         updated_user = await self.user_repo.update(
-            user, email=new_email, is_verified=True
+            user,
+            email=new_email,
+            is_verified=True,
+            session_version=user.session_version + 1,
         )
         await self.token_repo.revoke_all_for_user(user.id)
         return updated_user
 
-    async def google_authenticate(self, id_token_str: str) -> tuple[User, str, str]:
+    async def google_authenticate(
+        self, id_token_str: str, terms_version: str | None = None
+    ) -> tuple[User, str, str]:
         if not settings.GOOGLE_CLIENT_ID:
             raise BadRequestException(
                 "Google authentication is not configured on the server"
@@ -392,6 +408,12 @@ class AuthService:
                         "Email is already linked to another Google account"
                     )
                 first_name, last_name = _google_names(claims)
+                extra_terms: dict[str, Any] = {}
+                if terms_version and not user.terms_version:
+                    extra_terms = {
+                        "terms_version": terms_version,
+                        "terms_accepted_at": datetime.now(UTC),
+                    }
                 user = await self.user_repo.update(
                     user,
                     google_sub=google_sub,
@@ -399,9 +421,16 @@ class AuthService:
                     last_name=user.last_name or last_name,
                     avatar_url=user.avatar_url or picture,
                     is_verified=True,
+                    **extra_terms,
                 )
             else:
                 first_name, last_name = _google_names(claims)
+                extra_terms = {}
+                if terms_version:
+                    extra_terms = {
+                        "terms_version": terms_version,
+                        "terms_accepted_at": datetime.now(UTC),
+                    }
                 user = await self.user_repo.create(
                     email=normalized_email,
                     first_name=first_name,
@@ -410,6 +439,7 @@ class AuthService:
                     avatar_url=picture,
                     is_verified=True,
                     is_superuser=False,
+                    **extra_terms,
                 )
 
         if user.status == UserStatus.BANNED:

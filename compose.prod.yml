@@ -99,7 +99,7 @@ services:
       - "traefik.http.routers.api.entrypoints=websecure"
       - "traefik.http.routers.api.tls.certresolver=letsencrypt"
       - "traefik.http.routers.api.service=backend"
-      - "traefik.http.routers.media.rule=Host(`${DOMAIN}`) && PathPrefix(`/media`)"
+      - "traefik.http.routers.media.rule=Host(`${DOMAIN}`) && (PathPrefix(`/media`) || PathPrefix(`/share`))"
       - "traefik.http.routers.media.entrypoints=websecure"
       - "traefik.http.routers.media.tls.certresolver=letsencrypt"
       - "traefik.http.routers.media.priority=100"

@@ -75,6 +75,10 @@ class User(Base, UUIDMixin, TimestampMixin):
     session_version: Mapped[int] = mapped_column(
         Integer, server_default="0", nullable=False
     )
+    terms_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     banner_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     city: Mapped[str | None] = mapped_column(String(100), nullable=True)
     contact_info: Mapped[str | None] = mapped_column(Text, nullable=True)

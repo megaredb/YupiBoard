@@ -76,6 +76,7 @@ class UserRepository(BaseRepository[User]):
         user.city = None
         user.contact_info = None
         user.bio = None
+        user.session_version += 1
         self.session.add(user)
         await self.session.flush()
         await self.session.refresh(user)

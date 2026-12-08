@@ -1,3 +1,6 @@
+import logging
+import time
+import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -10,9 +13,14 @@ from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
 from app.core.database import async_engine
 from app.core.exceptions import AppException
+from app.core.logging import configure_logging, correlation_id_var
 from app.core.media_url import extract_request_origin, request_origin_var
 from app.core.realtime import realtime_broker
+from app.modules.events.share import router as share_router
 from app.modules.router import api_router
+
+configure_logging()
+http_logger = logging.getLogger("yupiboard.http")
 
 
 @asynccontextmanager
@@ -45,11 +53,34 @@ app.add_middleware(
 
 @app.middleware("http")
 async def bind_request_origin(request: Request, call_next):  # type: ignore[no-untyped-def]
-    token = request_origin_var.set(extract_request_origin(request))
+    origin_token = request_origin_var.set(extract_request_origin(request))
+    correlation_id = request.headers.get("X-Request-ID") or str(uuid.uuid7())
+    corr_token = correlation_id_var.set(correlation_id)
+    started = time.perf_counter()
     try:
-        return await call_next(request)
+        response = await call_next(request)
+        latency_ms = round((time.perf_counter() - started) * 1000, 2)
+        response.headers["X-Request-ID"] = correlation_id
+        client_ip = request.headers.get("X-Forwarded-For", "").split(",")[
+            0
+        ].strip() or (request.client.host if request.client else "unknown")
+        http_logger.info(
+            "%s %s -> %s",
+            request.method,
+            request.url.path,
+            response.status_code,
+            extra={
+                "client_ip": client_ip,
+                "method": request.method,
+                "path": request.url.path,
+                "status_code": response.status_code,
+                "latency_ms": latency_ms,
+            },
+        )
+        return response
     finally:
-        request_origin_var.reset(token)
+        correlation_id_var.reset(corr_token)
+        request_origin_var.reset(origin_token)
 
 
 @app.exception_handler(AppException)
@@ -69,5 +100,6 @@ media_path = Path(settings.MEDIA_DIR)
 media_path.mkdir(parents=True, exist_ok=True)
 app.mount("/media", StaticFiles(directory=settings.MEDIA_DIR), name="media")
 
-# Include API routers
+# Include API and public share-preview routers
+app.include_router(share_router)
 app.include_router(api_router)

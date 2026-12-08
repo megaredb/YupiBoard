@@ -6,7 +6,7 @@ tls:
 http:
   routers:
     media-router:
-      rule: "Host(`yupiboard.localhost`) && PathPrefix(`/media`)"
+      rule: "Host(`yupiboard.localhost`) && (PathPrefix(`/media`) || PathPrefix(`/share`))"
       entrypoints:
         - "websecure"
       tls: true

@@ -31,8 +31,12 @@ async def close_open_requests() -> int:
 @broker.task(schedule=[{"cron": "*/10 * * * *"}])
 async def expire_unmarked_attendance() -> int:
     async with async_session_maker() as session, session.begin():
-        service = BookingService(BookingRepository(session), EventRepository(session))
+        service = BookingService(
+            BookingRepository(session),
+            EventRepository(session),
+            notification_service=NotificationService(NotificationRepository(session)),
+        )
         expired = await service.expire_unmarked_attendance(datetime.now(UTC))
     if expired:
-        logger.info("Marked %d unmarked bookings as no-show", expired)
+        logger.info("Marked %d unmarked bookings as attended at deadline", expired)
     return expired

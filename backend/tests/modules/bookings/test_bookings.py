@@ -12,6 +12,7 @@ from app.core.exceptions import (
 )
 from app.main import app
 from app.modules.bookings.models import Booking, BookingStatus
+from app.modules.bookings.repository import ClosedBookingRow
 from app.modules.bookings.service import BookingService
 from app.modules.events.models import Event, EventStatus
 from app.modules.notifications.enums import NotificationType
@@ -1015,14 +1016,29 @@ async def test_mark_attendance_rejects_unconfirmed_booking() -> None:
 @pytest.mark.asyncio
 async def test_expire_unmarked_attendance_uses_48h_cutoff() -> None:
     booking_repo = AsyncMock()
-    booking_repo.mark_unmarked_as_no_show.return_value = 3
-    service = BookingService(booking_repo, AsyncMock())
+    notification_service = AsyncMock()
+    row = ClosedBookingRow(
+        booking_id=uuid.uuid7(),
+        event_id=uuid.uuid7(),
+        user_id=uuid.uuid7(),
+        event_title="Catan Night",
+    )
+    booking_repo.mark_unmarked_as_attended.return_value = [row]
+    service = BookingService(
+        booking_repo, AsyncMock(), notification_service=notification_service
+    )
     now = datetime.now(UTC)
 
-    assert await service.expire_unmarked_attendance(now) == 3
-    booking_repo.mark_unmarked_as_no_show.assert_awaited_once_with(
+    assert await service.expire_unmarked_attendance(now) == 1
+    booking_repo.mark_unmarked_as_attended.assert_awaited_once_with(
         now - timedelta(hours=48)
     )
+    notification_service.notify_many.assert_awaited_once()
+    sent = notification_service.notify_many.await_args.args[0]
+    assert len(sent) == 1
+    assert sent[0].user_id == row.user_id
+    assert sent[0].notification_type == NotificationType.REVIEW_REMINDER
+    assert sent[0].dedup_key == f"REVIEW_REMINDER_ATTENDED:{row.booking_id}"
 
 
 @pytest.mark.asyncio
