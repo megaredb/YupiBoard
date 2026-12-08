@@ -77,6 +77,15 @@
     },
     "PROMOTION_REFUNDED": {
       "title": "Кошти за просування повернено"
+    },
+    "USER_VIOLATION_RECORDED": {
+      "title": "Зафіксовано порушення"
+    },
+    "ACCOUNT_TEMPORARILY_BANNED": {
+      "title": "Акаунт тимчасово заблоковано"
+    },
+    "ACCOUNT_UNBANNED": {
+      "title": "Блокування акаунта завершено"
     }
   }
 }

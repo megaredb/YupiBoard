@@ -77,6 +77,15 @@
     },
     "PROMOTION_REFUNDED": {
       "title": "Promotion Refunded"
+    },
+    "USER_VIOLATION_RECORDED": {
+      "title": "Account Violation Recorded"
+    },
+    "ACCOUNT_TEMPORARILY_BANNED": {
+      "title": "Account Temporarily Banned"
+    },
+    "ACCOUNT_UNBANNED": {
+      "title": "Account Ban Expired"
     }
   }
 }

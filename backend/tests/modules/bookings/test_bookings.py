@@ -61,6 +61,55 @@ async def test_apply_for_seat_rejects_banned_user() -> None:
 
 
 @pytest.mark.asyncio
+async def test_account_ban_cancels_confirmed_booking_and_promotes_waitlist() -> None:
+    now = datetime.now(UTC)
+    user_id = uuid.uuid7()
+    event = Event(
+        id=uuid.uuid7(),
+        organizer_id=uuid.uuid7(),
+        status=EventStatus.PUBLISHED,
+        start_datetime=now + timedelta(days=1),
+        current_confirmed=1,
+        max_players=1,
+    )
+    booking = Booking(
+        id=uuid.uuid7(),
+        event_id=event.id,
+        user_id=user_id,
+        status=BookingStatus.CONFIRMED,
+    )
+    booking_repo = AsyncMock()
+    booking_repo.get_by_id_for_event.return_value = booking
+
+    async def update_booking(target: Booking, **values: object) -> Booking:
+        for name, value in values.items():
+            if name != "exclude_none":
+                setattr(target, name, value)
+        return target
+
+    booking_repo.update.side_effect = update_booking
+    event_repo = AsyncMock()
+    event_repo.lock_event.return_value = event
+
+    async def update_event(target: Event, **values: object) -> Event:
+        for name, value in values.items():
+            setattr(target, name, value)
+        return target
+
+    event_repo.update.side_effect = update_event
+    service = BookingService(booking_repo, event_repo)
+    service._promote_from_waitlist = AsyncMock()
+    service._publish_event_update = AsyncMock()
+
+    cancelled = await service.cancel_for_account_ban(event.id, booking.id, user_id, now)
+
+    assert cancelled is True
+    assert booking.status == BookingStatus.CANCELLED_BY_SYSTEM
+    assert event.current_confirmed == 0
+    service._promote_from_waitlist.assert_awaited_once_with(event)
+
+
+@pytest.mark.asyncio
 async def test_apply_for_seat_rejects_non_existent_event() -> None:
     booking_repo = AsyncMock()
     event_repo = AsyncMock()
@@ -398,10 +447,15 @@ async def test_freed_seat_confirms_preapproved_waitlisted_player() -> None:
     assert waiting.status == BookingStatus.CONFIRMED
     assert waiting.is_preapproved is False
     assert event.current_confirmed == event.max_players
-    last = notifications.notify.await_args_list[-1].args[0]
-    assert last.user_id == waiting.user_id
-    assert last.notification_type == NotificationType.BOOKING_APPROVED
-    assert last.metadata_payload["host_name"] == "Olena"
+    player_notification = notifications.notify.await_args_list[-2].args[0]
+    organizer_notification = notifications.notify.await_args_list[-1].args[0]
+    assert player_notification.user_id == waiting.user_id
+    assert player_notification.notification_type == NotificationType.BOOKING_APPROVED
+    assert player_notification.metadata_payload["host_name"] == "Olena"
+    assert organizer_notification.user_id == event.organizer_id
+    assert (
+        organizer_notification.notification_type == NotificationType.BOOKING_REQUESTED
+    )
 
 
 @pytest.mark.asyncio

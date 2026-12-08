@@ -21,6 +21,9 @@ const TITLE_KEYS: Record<NotificationType, `notifications.types.${NotificationTy
   PROMOTION_ACTIVATED: "notifications.types.PROMOTION_ACTIVATED.title",
   PROMOTION_FAILED: "notifications.types.PROMOTION_FAILED.title",
   PROMOTION_REFUNDED: "notifications.types.PROMOTION_REFUNDED.title",
+  USER_VIOLATION_RECORDED: "notifications.types.USER_VIOLATION_RECORDED.title",
+  ACCOUNT_TEMPORARILY_BANNED: "notifications.types.ACCOUNT_TEMPORARILY_BANNED.title",
+  ACCOUNT_UNBANNED: "notifications.types.ACCOUNT_UNBANNED.title",
 };
 
 const REQUESTED_RE = /^(.+) requested a seat at (.+)\.$/;

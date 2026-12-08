@@ -12,6 +12,9 @@ class NotificationType(StrEnum):
     WAITLIST_PROMOTED = "WAITLIST_PROMOTED"
     EVENT_APPROVED = "EVENT_APPROVED"
     EVENT_REJECTED = "EVENT_REJECTED"
+    USER_VIOLATION_RECORDED = "USER_VIOLATION_RECORDED"
+    ACCOUNT_TEMPORARILY_BANNED = "ACCOUNT_TEMPORARILY_BANNED"
+    ACCOUNT_UNBANNED = "ACCOUNT_UNBANNED"
     # Event Updates
     REMINDER_24H = "REMINDER_24H"
     REMINDER_2H = "REMINDER_2H"
@@ -42,6 +45,9 @@ NOTIFICATION_CATEGORY: dict[NotificationType, NotificationCategory] = {
     NotificationType.WAITLIST_PROMOTED: NotificationCategory.REQUESTS,
     NotificationType.EVENT_APPROVED: NotificationCategory.REQUESTS,
     NotificationType.EVENT_REJECTED: NotificationCategory.REQUESTS,
+    NotificationType.USER_VIOLATION_RECORDED: NotificationCategory.SYSTEM,
+    NotificationType.ACCOUNT_TEMPORARILY_BANNED: NotificationCategory.SYSTEM,
+    NotificationType.ACCOUNT_UNBANNED: NotificationCategory.SYSTEM,
     NotificationType.REMINDER_24H: NotificationCategory.EVENT_UPDATES,
     NotificationType.REMINDER_2H: NotificationCategory.EVENT_UPDATES,
     NotificationType.EVENT_UPDATED: NotificationCategory.EVENT_UPDATES,

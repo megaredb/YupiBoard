@@ -285,6 +285,27 @@ class EventRepository(BaseRepository[Event]):
         )
         return result.scalar_one_or_none()
 
+    async def lock_cancellable_for_organizer(
+        self, organizer_id: uuid.UUID, at: datetime
+    ) -> Sequence[Event]:
+        result = await self.session.execute(
+            select(Event)
+            .where(
+                Event.organizer_id == organizer_id,
+                Event.is_deleted.is_(False),
+                or_(
+                    Event.status == EventStatus.ON_MODERATION,
+                    and_(
+                        Event.status == EventStatus.PUBLISHED,
+                        Event.start_datetime > at,
+                    ),
+                ),
+            )
+            .order_by(Event.start_datetime, Event.id)
+            .with_for_update(skip_locked=True)
+        )
+        return result.scalars().all()
+
     async def is_event_favorite(self, event_id: uuid.UUID, user_id: uuid.UUID) -> bool:
         from app.modules.favorites.models import Favorite
 

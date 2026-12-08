@@ -6,6 +6,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Index,
     Integer,
     Numeric,
     String,
@@ -34,6 +35,7 @@ class User(Base, UUIDMixin, TimestampMixin):
         CheckConstraint(
             "rating_as_organizer BETWEEN 1 AND 5", name="ck_users_rating_as_organizer"
         ),
+        Index("ix_users_status_banned_until", "status", "banned_until"),
     )
 
     email: Mapped[str] = mapped_column(
@@ -66,6 +68,12 @@ class User(Base, UUIDMixin, TimestampMixin):
     # enough to tell a confirmed profile from a fresh Google sign-up.
     profile_completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    banned_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    session_version: Mapped[int] = mapped_column(
+        Integer, server_default="0", nullable=False
     )
     banner_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     city: Mapped[str | None] = mapped_column(String(100), nullable=True)

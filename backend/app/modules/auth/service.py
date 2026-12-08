@@ -71,7 +71,11 @@ class AuthService:
     async def _issue_tokens(self, user: User) -> tuple[str, str]:
         access_token = create_access_token(
             subject=str(user.id),
-            additional_claims={"email": user.email, "is_verified": user.is_verified},
+            additional_claims={
+                "email": user.email,
+                "is_verified": user.is_verified,
+                "session_version": user.session_version,
+            },
         )
         refresh_token = create_refresh_token(subject=str(user.id))
         token_digest = hash_token(refresh_token)

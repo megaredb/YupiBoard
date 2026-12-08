@@ -11,6 +11,17 @@ from app.modules.auth.dependencies import (
     get_current_user,
     get_optional_current_user,
 )
+from app.modules.moderation.ban_service import BanManagementService
+from app.modules.moderation.dependencies import (
+    get_ban_management_service,
+    get_user_violation_service,
+)
+from app.modules.moderation.schemas import (
+    ComplaintCreate,
+    ComplaintRead,
+    UserViolationHistoryPage,
+)
+from app.modules.moderation.violation_service import UserViolationService
 from app.modules.subscriptions.dependencies import get_subscription_repository
 from app.modules.subscriptions.repository import SubscriptionRepository
 from app.modules.users.dependencies import get_user_service
@@ -32,6 +43,39 @@ async def get_current_user_profile(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> UserRead:
     return UserRead.model_validate(current_user)
+
+
+@router.get(
+    "/me/violations",
+    response_model=UserViolationHistoryPage,
+    summary="List the current user's violation history",
+)
+async def list_my_violations(
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[UserViolationService, Depends(get_user_violation_service)],
+    page: Annotated[int, Query(ge=1)] = 1,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> UserViolationHistoryPage:
+    return await service.list_for_user(current_user.id, page=page, limit=limit)
+
+
+@router.post(
+    "/me/complaints",
+    response_model=ComplaintRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Submit a complaint about an event organizer",
+)
+async def submit_complaint(
+    payload: ComplaintCreate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[BanManagementService, Depends(get_ban_management_service)],
+) -> ComplaintRead:
+    complaint = await service.submit_complaint(
+        event_id=payload.event_id,
+        author=current_user,
+        reason=payload.reason,
+    )
+    return ComplaintRead.model_validate(complaint)
 
 
 @router.patch("/me", response_model=UserRead)

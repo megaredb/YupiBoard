@@ -46,6 +46,9 @@ _TITLES: dict[PushLanguage, dict[NotificationType, str]] = {
         NotificationType.PROMOTION_ACTIVATED: "Event Promoted",
         NotificationType.PROMOTION_FAILED: "Promotion Payment Failed",
         NotificationType.PROMOTION_REFUNDED: "Promotion Refunded",
+        NotificationType.USER_VIOLATION_RECORDED: "Account Violation Recorded",
+        NotificationType.ACCOUNT_TEMPORARILY_BANNED: "Account Temporarily Banned",
+        NotificationType.ACCOUNT_UNBANNED: "Account Ban Expired",
     },
     PushLanguage.UK: {
         NotificationType.BOOKING_REQUESTED: "Нова заявка",
@@ -67,6 +70,9 @@ _TITLES: dict[PushLanguage, dict[NotificationType, str]] = {
         NotificationType.PROMOTION_ACTIVATED: "Подію просунуто",
         NotificationType.PROMOTION_FAILED: "Оплата просування не пройшла",
         NotificationType.PROMOTION_REFUNDED: "Кошти за просування повернено",
+        NotificationType.USER_VIOLATION_RECORDED: "Зафіксовано порушення",
+        NotificationType.ACCOUNT_TEMPORARILY_BANNED: "Акаунт тимчасово заблоковано",
+        NotificationType.ACCOUNT_UNBANNED: "Блокування акаунта завершено",
     },
 }
 
@@ -129,6 +135,15 @@ _MESSAGES: dict[PushLanguage, dict[NotificationType | PushVariant, str]] = {
         NotificationType.PROMOTION_REFUNDED: (
             "The event {event} can no longer be promoted, so the payment has been refunded."
         ),
+        NotificationType.USER_VIOLATION_RECORDED: (
+            "A violation was recorded on your account: {reason}"
+        ),
+        NotificationType.ACCOUNT_TEMPORARILY_BANNED: (
+            "Your account has been temporarily banned for 30 days until {until}."
+        ),
+        NotificationType.ACCOUNT_UNBANNED: (
+            "Your temporary account ban has expired. You can sign in again."
+        ),
     },
     PushLanguage.UK: {
         NotificationType.BOOKING_REQUESTED: (
@@ -183,6 +198,15 @@ _MESSAGES: dict[PushLanguage, dict[NotificationType | PushVariant, str]] = {
         ),
         NotificationType.PROMOTION_REFUNDED: (
             "Подію «{event}» більше не можна просувати, тому оплату повернуто."
+        ),
+        NotificationType.USER_VIOLATION_RECORDED: (
+            "На вашому акаунті зафіксовано порушення: {reason}"
+        ),
+        NotificationType.ACCOUNT_TEMPORARILY_BANNED: (
+            "Ваш акаунт тимчасово заблоковано на 30 днів до {until}."
+        ),
+        NotificationType.ACCOUNT_UNBANNED: (
+            "Термін тимчасового блокування минув. Ви знову можете увійти."
         ),
     },
 }
