@@ -92,7 +92,11 @@ async def get_optional_current_user(
             return None
         user_id = uuid.UUID(user_id_str)
         user = await user_service.get_by_id(user_id)
-        if user.status != UserStatus.ACTIVE or user.is_deleted:
+        if (
+            user.status != UserStatus.ACTIVE
+            or user.is_deleted
+            or payload.get("session_version", 0) != user.session_version
+        ):
             return None
         return user
     except Exception:  # noqa: BLE001
@@ -122,6 +126,8 @@ async def get_current_user(
         raise ForbiddenException("User account is banned")
     if user.status != UserStatus.ACTIVE or user.is_deleted:
         raise UnauthorizedException("User account is deactivated")
+    if payload.get("session_version", 0) != user.session_version:
+        raise UnauthorizedException("Session expired or revoked")
     return user
 
 

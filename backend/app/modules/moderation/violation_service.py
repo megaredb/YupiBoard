@@ -1,118 +1,17 @@
 import uuid
 from collections.abc import Sequence
-from datetime import UTC, datetime, timedelta
 
-from app.core.exceptions import NotFoundException
-from app.modules.moderation.models import AuditActionType, UserViolation
-from app.modules.moderation.repository import (
-    AuditLogRepository,
-    UserViolationRepository,
-)
+from app.modules.moderation.repository import UserViolationRepository
 from app.modules.moderation.schemas import (
     AdminUserViolationRead,
     UserViolationHistoryItem,
     UserViolationHistoryPage,
 )
-from app.modules.notifications.enums import NotificationType
-from app.modules.notifications.schemas import NotificationCreate
-from app.modules.notifications.service import NotificationService
-from app.modules.users.enums import UserStatus
-from app.modules.users.models import User
-from app.modules.users.repository import UserRepository
-
-VIOLATION_WINDOW = timedelta(days=30)
-AUTO_BAN_DURATION = timedelta(days=30)
-AUTO_BAN_THRESHOLD = 3
 
 
 class UserViolationService:
-    def __init__(
-        self,
-        user_repo: UserRepository,
-        violation_repo: UserViolationRepository,
-        audit_repo: AuditLogRepository,
-        notification_service: NotificationService,
-    ) -> None:
-        self.user_repo = user_repo
+    def __init__(self, violation_repo: UserViolationRepository) -> None:
         self.violation_repo = violation_repo
-        self.audit_repo = audit_repo
-        self.notification_service = notification_service
-
-    async def record_violation(
-        self,
-        user_id: uuid.UUID,
-        admin: User,
-        reason: str,
-    ) -> tuple[UserViolation, User, int, bool]:
-        user = await self.user_repo.lock_by_id(user_id)
-        if user is None or user.is_deleted:
-            raise NotFoundException("User not found")
-
-        now = datetime.now(UTC)
-        violation = await self.violation_repo.create_violation(
-            user_id=user.id,
-            admin_id=admin.id,
-            reason=reason,
-            created_at=now,
-        )
-        violations_in_window = await self.violation_repo.count_since(
-            user.id, now - VIOLATION_WINDOW
-        )
-        auto_banned = False
-
-        if violations_in_window >= AUTO_BAN_THRESHOLD and (
-            user.status == UserStatus.ACTIVE or user.banned_until is not None
-        ):
-            banned_until = now + AUTO_BAN_DURATION
-            await self.user_repo.update(
-                user,
-                status=UserStatus.BANNED,
-                banned_until=banned_until,
-            )
-            auto_banned = True
-            await self.audit_repo.create_log(
-                admin_id=None,
-                action_type=AuditActionType.USER_AUTO_BANNED,
-                target_entity="User",
-                target_id=user.id,
-                justification_reason=(
-                    f"{violations_in_window} violations in the last 30 days"
-                ),
-            )
-
-        await self.audit_repo.create_log(
-            admin_id=admin.id,
-            action_type=AuditActionType.USER_VIOLATION_RECORDED,
-            target_entity="User",
-            target_id=user.id,
-            justification_reason=reason,
-        )
-        await self.notification_service.notify(
-            NotificationCreate(
-                user_id=user.id,
-                notification_type=NotificationType.USER_VIOLATION_RECORDED,
-                title="Account violation recorded",
-                message=f"A violation was recorded on your account: {reason}",
-                metadata_payload={"violation_id": str(violation.id)},
-            )
-        )
-        if auto_banned:
-            await self.notification_service.notify(
-                NotificationCreate(
-                    user_id=user.id,
-                    notification_type=NotificationType.ACCOUNT_TEMPORARILY_BANNED,
-                    title="Account temporarily banned",
-                    message=(
-                        "Your account has been temporarily banned for 30 days "
-                        f"until {banned_until.isoformat()}."
-                    ),
-                    metadata_payload={
-                        "violation_id": str(violation.id),
-                        "banned_until": banned_until.isoformat(),
-                    },
-                )
-            )
-        return violation, user, violations_in_window, auto_banned
 
     async def list_for_user(
         self, user_id: uuid.UUID, *, page: int = 1, limit: int = 20
@@ -151,30 +50,3 @@ class UserViolationService:
             for violation, email, user_status, banned_until in rows
         ]
         return items, total, total_pages
-
-    async def unban_expired(self, at: datetime | None = None) -> int:
-        now = at or datetime.now(UTC)
-        users = await self.user_repo.lock_expired_auto_bans(now)
-        for user in users:
-            await self.user_repo.update(
-                user,
-                exclude_none=False,
-                status=UserStatus.ACTIVE,
-                banned_until=None,
-            )
-            await self.audit_repo.create_log(
-                admin_id=None,
-                action_type=AuditActionType.USER_AUTO_UNBANNED,
-                target_entity="User",
-                target_id=user.id,
-                justification_reason="Temporary ban expired",
-            )
-            await self.notification_service.notify(
-                NotificationCreate(
-                    user_id=user.id,
-                    notification_type=NotificationType.ACCOUNT_UNBANNED,
-                    title="Account ban expired",
-                    message="Your temporary account ban has expired. You can sign in again.",
-                )
-            )
-        return len(users)

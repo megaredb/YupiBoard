@@ -7,8 +7,16 @@ from app.core.schemas import MessageResponse
 from app.core.storage import MediaService, get_media_service
 from app.core.types import UUID7
 from app.modules.auth.dependencies import get_current_superuser, get_current_user
-from app.modules.moderation.dependencies import get_user_violation_service
-from app.modules.moderation.schemas import UserViolationHistoryPage
+from app.modules.moderation.ban_service import BanManagementService
+from app.modules.moderation.dependencies import (
+    get_ban_management_service,
+    get_user_violation_service,
+)
+from app.modules.moderation.schemas import (
+    ComplaintCreate,
+    ComplaintRead,
+    UserViolationHistoryPage,
+)
 from app.modules.moderation.violation_service import UserViolationService
 from app.modules.users.dependencies import get_user_service
 from app.modules.users.models import User
@@ -38,13 +46,30 @@ async def get_current_user_profile(
 )
 async def list_my_violations(
     current_user: Annotated[User, Depends(get_current_user)],
-    service: Annotated[
-        UserViolationService, Depends(get_user_violation_service)
-    ],
+    service: Annotated[UserViolationService, Depends(get_user_violation_service)],
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> UserViolationHistoryPage:
     return await service.list_for_user(current_user.id, page=page, limit=limit)
+
+
+@router.post(
+    "/me/complaints",
+    response_model=ComplaintRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Submit a complaint about an event organizer",
+)
+async def submit_complaint(
+    payload: ComplaintCreate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[BanManagementService, Depends(get_ban_management_service)],
+) -> ComplaintRead:
+    complaint = await service.submit_complaint(
+        event_id=payload.event_id,
+        author=current_user,
+        reason=payload.reason,
+    )
+    return ComplaintRead.model_validate(complaint)
 
 
 @router.patch("/me", response_model=UserRead)

@@ -1,5 +1,6 @@
 import uuid
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from unittest.mock import AsyncMock, Mock
 
 import pytest
@@ -7,288 +8,460 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.moderation.models import UserViolation
+from app.modules.auth.models import RefreshToken
+from app.modules.auth.repository import RefreshTokenRepository
+from app.modules.bookings.models import Booking, BookingStatus
+from app.modules.bookings.repository import BookingRepository
+from app.modules.events.models import Event, EventStatus
+from app.modules.events.repository import EventRepository
+from app.modules.moderation.ban_service import BanManagementService
+from app.modules.moderation.models import (
+    AccountBan,
+    AdminAuditLog,
+    AuditActionType,
+    Complaint,
+    ComplaintStatus,
+    UserViolation,
+)
 from app.modules.moderation.repository import (
+    AccountBanRepository,
     AuditLogRepository,
+    ComplaintRepository,
     UserViolationRepository,
 )
-from app.modules.moderation.violation_service import UserViolationService
-from app.modules.notifications.enums import NotificationType
-from app.modules.notifications.models import Notification
-from app.modules.notifications.repository import NotificationRepository
-from app.modules.notifications.service import NotificationService
 from app.modules.users.enums import UserStatus
-from app.modules.users.models import User
 from app.modules.users.repository import UserRepository
 
 
+def _event(
+    organizer_id: uuid.UUID,
+    *,
+    end_datetime: datetime,
+    status: EventStatus = EventStatus.COMPLETED,
+    current_confirmed: int = 0,
+    promoted_to_datetime: datetime | None = None,
+) -> Event:
+    return Event(
+        organizer_id=organizer_id,
+        title="Catan night",
+        description="A friendly board game event.",
+        game_title="Catan",
+        address="Main Street 1",
+        city="Kyiv",
+        lat=50.45,
+        lon=30.52,
+        start_datetime=end_datetime - timedelta(hours=3),
+        end_datetime=end_datetime,
+        min_players=1,
+        max_players=4,
+        current_confirmed=current_confirmed,
+        entry_cost=Decimal("0.00"),
+        status=status,
+        is_verified=status != EventStatus.ON_MODERATION,
+        is_deleted=False,
+        promoted_to_datetime=promoted_to_datetime,
+    )
+
+
+async def _submit_complaint(
+    client: AsyncClient,
+    token: str,
+    event_id: uuid.UUID,
+) -> dict[str, object]:
+    response = await client.post(
+        "/api/v1/users/me/complaints",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"event_id": str(event_id), "reason": "The organizer violated the rules."},
+    )
+    assert response.status_code == 201
+    return response.json()
+
+
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("recent_count", "expected_ban"), [(2, False), (3, True)])
-async def test_auto_ban_threshold(
-    recent_count: int,
-    expected_ban: bool,
+async def test_three_confirmed_complaints_create_one_30_day_ban(
+    async_client: AsyncClient,
+    create_mock_user,
+    db_session: AsyncSession,
 ) -> None:
-    target = User(
-        id=uuid.uuid7(),
-        email="target@example.com",
-        status=UserStatus.ACTIVE,
-        is_deleted=False,
-    )
-    admin = User(
-        id=uuid.uuid7(),
-        email="admin@example.com",
-        status=UserStatus.ACTIVE,
-        is_deleted=False,
-    )
-    violation = UserViolation(
-        id=uuid.uuid7(),
+    target, _ = await create_mock_user()
+    author, author_token = await create_mock_user()
+    _, admin_token = await create_mock_user(is_superuser=True)
+    refresh_token = RefreshToken(
+        token_hash=uuid.uuid4().hex * 2,
         user_id=target.id,
-        admin_id=admin.id,
-        reason="Repeated harassment",
-        created_at=datetime.now(UTC),
+        expires_at=datetime.now(UTC) + timedelta(days=14),
     )
-    user_repo = Mock()
-    user_repo.lock_by_id = AsyncMock(return_value=target)
+    db_session.add(refresh_token)
 
-    async def update_user(user: User, **fields: object) -> User:
-        for field, value in fields.items():
-            if field == "exclude_none":
-                continue
-            setattr(user, field, value)
-        return user
+    events: list[Event] = []
+    for _ in range(3):
+        event = _event(target.id, end_datetime=datetime.now(UTC) - timedelta(hours=1))
+        db_session.add(event)
+        await db_session.flush()
+        await BookingRepository(db_session).create_booking(
+            event.id, author.id, status=BookingStatus.CANCELLED_BY_PLAYER
+        )
+        events.append(event)
+    await db_session.commit()
 
-    user_repo.update = AsyncMock(side_effect=update_user)
-    violation_repo = Mock()
-    violation_repo.create_violation = AsyncMock(return_value=violation)
-    violation_repo.count_since = AsyncMock(return_value=recent_count)
-    audit_repo = Mock()
-    audit_repo.create_log = AsyncMock()
-    notification_service = Mock()
-    notification_service.notify = AsyncMock()
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+    for index, event in enumerate(events):
+        complaint = await _submit_complaint(async_client, author_token, event.id)
+        assert complaint["status"] == ComplaintStatus.PENDING
+        resolved = await async_client.post(
+            f"/api/v1/moderation/complaints/{complaint['id']}/resolve",
+            headers=admin_headers,
+            json={"status": ComplaintStatus.VIOLATION_CONFIRMED},
+        )
+        assert resolved.status_code == 200
+        if index < 2:
+            assert resolved.json()["ban"] is None
+        else:
+            ban = resolved.json()["ban"]
+            assert ban["user_id"] == str(target.id)
+            expiry = datetime.fromisoformat(ban["expires_at"])
+            assert timedelta(days=29) < expiry - datetime.now(UTC) <= timedelta(days=30)
 
-    service = UserViolationService(
-        user_repo=user_repo,
-        violation_repo=violation_repo,
-        audit_repo=audit_repo,
-        notification_service=notification_service,
+    await db_session.refresh(target)
+    await db_session.refresh(refresh_token)
+    assert target.status == UserStatus.BANNED
+    assert target.session_version == 1
+    assert refresh_token.revoked is True
+
+    bans = (
+        await db_session.scalars(
+            select(AccountBan).where(
+                AccountBan.user_id == target.id,
+                AccountBan.is_active.is_(True),
+            )
+        )
+    ).all()
+    assert len(bans) == 1
+    complaints = (
+        await db_session.scalars(
+            select(Complaint).where(
+                Complaint.target_user_id == target.id,
+                Complaint.status == ComplaintStatus.VIOLATION_CONFIRMED,
+            )
+        )
+    ).all()
+    assert len(complaints) == 3
+    assert {complaint.ban_id for complaint in complaints} == {bans[0].id}
+    assert await db_session.scalar(
+        select(UserViolation.id).where(UserViolation.complaint_id == complaints[0].id)
     )
-    _violation, updated_user, count, auto_banned = await service.record_violation(
-        target.id, admin, "Repeated harassment"
+    assert await db_session.scalar(
+        select(AdminAuditLog.id).where(
+            AdminAuditLog.action_type == AuditActionType.USER_BANNED,
+            AdminAuditLog.target_id == target.id,
+        )
     )
-
-    assert count == recent_count
-    assert auto_banned is expected_ban
-    assert updated_user.status == (
-        UserStatus.BANNED if expected_ban else UserStatus.ACTIVE
-    )
-    assert user_repo.update.await_count == int(expected_ban)
-    assert notification_service.notify.await_count == 1 + int(expected_ban)
 
 
 @pytest.mark.asyncio
-async def test_manual_ban_is_not_changed_by_violation_threshold() -> None:
-    target = User(
-        id=uuid.uuid7(),
-        email="manual-ban@example.com",
-        status=UserStatus.BANNED,
-        is_deleted=False,
+async def test_complaint_duplicate_booking_and_14_day_cutoff(
+    async_client: AsyncClient,
+    create_mock_user,
+    db_session: AsyncSession,
+) -> None:
+    organizer, _ = await create_mock_user()
+    author, author_token = await create_mock_user()
+    recent_event = _event(
+        organizer.id, end_datetime=datetime.now(UTC) - timedelta(hours=1)
     )
-    admin = User(
-        id=uuid.uuid7(),
-        email="admin@example.com",
-        status=UserStatus.ACTIVE,
-        is_deleted=False,
+    old_event = _event(
+        organizer.id, end_datetime=datetime.now(UTC) - timedelta(days=14, seconds=1)
     )
-    violation = UserViolation(
-        id=uuid.uuid7(),
+    rejected_event = _event(
+        organizer.id, end_datetime=datetime.now(UTC) - timedelta(hours=1)
+    )
+    db_session.add_all([recent_event, old_event, rejected_event])
+    await db_session.flush()
+    booking_repo = BookingRepository(db_session)
+    await booking_repo.create_booking(
+        recent_event.id, author.id, status=BookingStatus.PENDING
+    )
+    await booking_repo.create_booking(
+        old_event.id, author.id, status=BookingStatus.CONFIRMED
+    )
+    await booking_repo.create_booking(
+        rejected_event.id, author.id, status=BookingStatus.REJECTED
+    )
+    await db_session.commit()
+
+    created = await _submit_complaint(async_client, author_token, recent_event.id)
+    duplicate = await async_client.post(
+        "/api/v1/users/me/complaints",
+        headers={"Authorization": f"Bearer {author_token}"},
+        json={
+            "event_id": str(recent_event.id),
+            "reason": "A second report for the same event.",
+        },
+    )
+    assert duplicate.status_code == 409
+
+    too_old = await async_client.post(
+        "/api/v1/users/me/complaints",
+        headers={"Authorization": f"Bearer {author_token}"},
+        json={"event_id": str(old_event.id), "reason": "The time limit has passed."},
+    )
+    assert too_old.status_code == 409
+    rejected = await async_client.post(
+        "/api/v1/users/me/complaints",
+        headers={"Authorization": f"Bearer {author_token}"},
+        json={
+            "event_id": str(rejected_event.id),
+            "reason": "A rejected booking is not eligible.",
+        },
+    )
+    assert rejected.status_code == 403
+    assert await db_session.get(Complaint, uuid.UUID(str(created["id"]))) is not None
+
+
+@pytest.mark.asyncio
+async def test_90_day_window_is_strict_and_excludes_linked_complaints(
+    create_mock_user,
+    db_session: AsyncSession,
+) -> None:
+    target, _ = await create_mock_user()
+    author, _ = await create_mock_user()
+    now = datetime.now(UTC)
+    old_ban = AccountBan(
         user_id=target.id,
-        admin_id=admin.id,
-        reason="Repeated harassment",
-        created_at=datetime.now(UTC),
+        admin_id=None,
+        reason="Previous ban",
+        issued_at=now - timedelta(days=120),
+        expires_at=now - timedelta(days=90),
+        is_active=False,
     )
-    user_repo = Mock()
-    user_repo.lock_by_id = AsyncMock(return_value=target)
-    user_repo.update = AsyncMock()
-    violation_repo = Mock()
-    violation_repo.create_violation = AsyncMock(return_value=violation)
-    violation_repo.count_since = AsyncMock(return_value=3)
-    audit_repo = Mock()
-    audit_repo.create_log = AsyncMock()
-    notification_service = Mock()
-    notification_service.notify = AsyncMock()
+    db_session.add(old_ban)
+    await db_session.flush()
+    complaints = [
+        Complaint(
+            author_id=author.id,
+            target_user_id=target.id,
+            target_entity="Event",
+            target_id=uuid.uuid7(),
+            reason="Confirmed report",
+            status=ComplaintStatus.VIOLATION_CONFIRMED,
+            resolved_at=now - timedelta(days=90),
+        ),
+        Complaint(
+            author_id=author.id,
+            target_user_id=target.id,
+            target_entity="Event",
+            target_id=uuid.uuid7(),
+            reason="Confirmed report",
+            status=ComplaintStatus.VIOLATION_CONFIRMED,
+            resolved_at=now - timedelta(days=89),
+        ),
+        Complaint(
+            author_id=author.id,
+            target_user_id=target.id,
+            target_entity="Event",
+            target_id=uuid.uuid7(),
+            reason="Already linked",
+            status=ComplaintStatus.VIOLATION_CONFIRMED,
+            resolved_at=now - timedelta(days=1),
+            ban_id=old_ban.id,
+        ),
+    ]
+    db_session.add_all(complaints)
+    await db_session.commit()
 
-    service = UserViolationService(
-        user_repo=user_repo,
-        violation_repo=violation_repo,
-        audit_repo=audit_repo,
-        notification_service=notification_service,
+    counted = await ComplaintRepository(db_session).get_counted_for_auto_ban(
+        target.id, now
     )
-    _violation, updated_user, _count, auto_banned = await service.record_violation(
-        target.id, admin, "Repeated harassment"
-    )
-
-    assert auto_banned is False
-    assert updated_user.status == UserStatus.BANNED
-    assert updated_user.banned_until is None
-    user_repo.update.assert_not_awaited()
+    assert len(counted) == 1
 
 
 @pytest.mark.asyncio
-async def test_auto_unban_clears_expiry_and_restores_active_status() -> None:
-    auto_banned = User(
-        id=uuid.uuid7(),
-        email="temporary-ban@example.com",
-        status=UserStatus.BANNED,
-        banned_until=datetime.now(UTC) - timedelta(seconds=1),
-        is_deleted=False,
-    )
-    user_repo = Mock()
-    user_repo.lock_expired_auto_bans = AsyncMock(return_value=[auto_banned])
-
-    async def update_user(user: User, **fields: object) -> User:
-        for field, value in fields.items():
-            if field == "exclude_none":
-                continue
-            setattr(user, field, value)
-        return user
-
-    user_repo.update = AsyncMock(side_effect=update_user)
-    audit_repo = Mock()
-    audit_repo.create_log = AsyncMock()
-    notification_service = Mock()
-    notification_service.notify = AsyncMock()
-    service = UserViolationService(
-        user_repo=user_repo,
-        violation_repo=Mock(),
-        audit_repo=audit_repo,
-        notification_service=notification_service,
-    )
-
-    assert await service.unban_expired() == 1
-    assert auto_banned.status == UserStatus.ACTIVE
-    assert auto_banned.banned_until is None
-    assert audit_repo.create_log.await_count == 1
-    assert notification_service.notify.await_count == 1
-
-
-@pytest.mark.asyncio
-async def test_admin_records_violations_and_auto_ban_counts_rolling_window(
+async def test_manual_ban_is_30_days_revokes_sessions_and_cannot_ban_admin(
     async_client: AsyncClient,
     create_mock_user,
     db_session: AsyncSession,
 ) -> None:
     target, target_token = await create_mock_user()
-    _other_user, other_token = await create_mock_user()
     admin, admin_token = await create_mock_user(is_superuser=True)
-    target_headers = {"Authorization": f"Bearer {target_token}"}
-    other_headers = {"Authorization": f"Bearer {other_token}"}
-    admin_headers = {"Authorization": f"Bearer {admin_token}"}
-
-    await UserViolationRepository(db_session).create_violation(
+    admin_target, _ = await create_mock_user(is_superuser=True)
+    refresh_token = RefreshToken(
+        token_hash=uuid.uuid4().hex * 2,
         user_id=target.id,
-        admin_id=admin.id,
-        reason="Outside the rolling window",
-        created_at=datetime.now(UTC) - timedelta(days=31),
+        expires_at=datetime.now(UTC) + timedelta(days=14),
     )
+    db_session.add(refresh_token)
     await db_session.commit()
+    headers = {"Authorization": f"Bearer {admin_token}"}
 
+    banned = await async_client.post(
+        f"/api/v1/moderation/users/{target.id}/bans",
+        headers=headers,
+        json={"reason": "Repeated policy violations"},
+    )
+    assert banned.status_code == 201
+    ban = banned.json()
+    expiry = datetime.fromisoformat(ban["expires_at"])
+    issued = datetime.fromisoformat(ban["issued_at"])
+    assert expiry - issued == timedelta(days=30)
+    assert ban["admin_id"] == str(admin.id)
     assert (
-        await async_client.get("/api/v1/moderation/violations", headers=other_headers)
-    ).status_code == 403
-    assert (
-        await async_client.post(
-            f"/api/v1/moderation/users/{target.id}/violations",
-            headers=other_headers,
-            json={"reason": "Repeated harassment"},
+        await async_client.get(
+            "/api/v1/users/me",
+            headers={"Authorization": f"Bearer {target_token}"},
         )
     ).status_code == 403
-    assert (
-        await async_client.post(
-            f"/api/v1/moderation/users/{target.id}/violations",
-            headers=admin_headers,
-            json={"reason": "no"},
-        )
-    ).status_code == 422
+    await db_session.refresh(refresh_token)
+    assert refresh_token.revoked is True
 
-    for expected_recent_count in (1, 2):
-        response = await async_client.post(
-            f"/api/v1/moderation/users/{target.id}/violations",
-            headers=admin_headers,
-            json={"reason": "Repeated harassment"},
-        )
-        assert response.status_code == 201
-        assert response.json()["violations_in_last_30_days"] == expected_recent_count
-        assert response.json()["auto_banned"] is False
-
-    own_history = await async_client.get(
-        "/api/v1/users/me/violations", headers=target_headers
+    prohibited = await async_client.post(
+        f"/api/v1/moderation/users/{admin_target.id}/bans",
+        headers=headers,
+        json={"reason": "Administrator protection"},
     )
-    assert own_history.status_code == 200
-    assert own_history.json()["total"] == 3
-    assert (
-        await async_client.get("/api/v1/users/me/violations", headers=other_headers)
-    ).json()["total"] == 0
-
-    third_response = await async_client.post(
-        f"/api/v1/moderation/users/{target.id}/violations",
-        headers=admin_headers,
-        json={"reason": "Another repeated violation"},
-    )
-    assert third_response.status_code == 201
-    result = third_response.json()
-    assert result["violations_in_last_30_days"] == 3
-    assert result["auto_banned"] is True
-    assert result["violation"]["user_status"] == UserStatus.BANNED
-    banned_until = datetime.fromisoformat(result["violation"]["banned_until"])
-    assert timedelta(days=29) < banned_until - datetime.now(UTC) <= timedelta(days=30)
-
-    admin_list = await async_client.get(
-        "/api/v1/moderation/violations",
-        params={"user_id": str(target.id)},
-        headers=admin_headers,
-    )
-    assert admin_list.status_code == 200
-    assert admin_list.json()["total"] == 4
-    assert all(
-        item["user_email"] == target.email for item in admin_list.json()["items"]
-    )
-
-    notifications = (
-        await db_session.scalars(
-            select(Notification).where(Notification.user_id == target.id)
-        )
-    ).all()
-    notification_types = [item.notification_type for item in notifications]
-    assert notification_types.count(NotificationType.USER_VIOLATION_RECORDED) == 3
-    assert notification_types.count(NotificationType.ACCOUNT_TEMPORARILY_BANNED) == 1
+    assert prohibited.status_code == 403
+    assert prohibited.json()["detail"] == "Administrators cannot be banned"
 
 
 @pytest.mark.asyncio
-async def test_expired_auto_bans_are_removed_but_manual_bans_are_preserved(
+async def test_ban_effects_cancel_future_bookings_and_organizer_events(
     create_mock_user,
     db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    auto_banned, _ = await create_mock_user(status=UserStatus.BANNED)
-    manual_banned, _ = await create_mock_user(status=UserStatus.BANNED)
-    user_repo = UserRepository(db_session)
-    await user_repo.update(
-        auto_banned,
-        banned_until=datetime.now(UTC) - timedelta(seconds=1),
+    banned_user, _ = await create_mock_user()
+    player_event_organizer, _ = await create_mock_user()
+    participant, _ = await create_mock_user()
+    organizer_event_player, _ = await create_mock_user()
+    now = datetime.now(UTC)
+    player_event = _event(
+        player_event_organizer.id,
+        end_datetime=now + timedelta(days=2),
+        status=EventStatus.PUBLISHED,
+        current_confirmed=1,
+    )
+    organizer_event = _event(
+        banned_user.id,
+        end_datetime=now + timedelta(days=3),
+        status=EventStatus.PUBLISHED,
+        current_confirmed=1,
+        promoted_to_datetime=now + timedelta(days=1),
+    )
+    db_session.add_all([player_event, organizer_event])
+    await db_session.flush()
+    booking_repo = BookingRepository(db_session)
+    banned_booking = await booking_repo.create_booking(
+        player_event.id, banned_user.id, BookingStatus.CONFIRMED
+    )
+    promoted_booking = Booking(
+        event_id=player_event.id,
+        user_id=participant.id,
+        status=BookingStatus.WAITLIST,
+        is_preapproved=True,
+        preapproved_at=now,
+    )
+    db_session.add(promoted_booking)
+    await db_session.flush()
+    host_booking = await booking_repo.create_booking(
+        organizer_event.id, organizer_event_player.id, BookingStatus.CONFIRMED
+    )
+    host_waiter = await booking_repo.create_booking(
+        organizer_event.id, participant.id, BookingStatus.WAITLIST
+    )
+    ban = await AccountBanRepository(db_session).create(
+        user_id=banned_user.id,
+        admin_id=None,
+        reason="Automatic ban",
+        issued_at=now,
+        expires_at=now + timedelta(days=30),
+        is_active=True,
     )
     await db_session.commit()
 
-    service = UserViolationService(
-        user_repo=user_repo,
+    notification_service = Mock()
+    notification_service.notify = AsyncMock()
+    notification_service.notify_many = AsyncMock()
+    publish = AsyncMock()
+    monkeypatch.setattr(
+        "app.modules.bookings.service.realtime_broker.publish_event_update", publish
+    )
+    monkeypatch.setattr(
+        "app.modules.moderation.ban_service.realtime_broker.publish_event_update",
+        publish,
+    )
+    service = BanManagementService(
+        user_repo=UserRepository(db_session),
+        ban_repo=AccountBanRepository(db_session),
+        complaint_repo=ComplaintRepository(db_session),
         violation_repo=UserViolationRepository(db_session),
         audit_repo=AuditLogRepository(db_session),
-        notification_service=NotificationService(NotificationRepository(db_session)),
+        refresh_token_repo=RefreshTokenRepository(db_session),
+        event_repo=EventRepository(db_session),
+        booking_repo=booking_repo,
+        notification_service=notification_service,
     )
-    unbanned_count = await service.unban_expired()
 
-    assert unbanned_count == 1
-    await db_session.refresh(auto_banned)
-    await db_session.refresh(manual_banned)
-    assert auto_banned.status == UserStatus.ACTIVE
-    assert auto_banned.banned_until is None
-    assert manual_banned.status == UserStatus.BANNED
-    assert manual_banned.banned_until is None
+    assert await service.process_pending_effects(now) == 1
+    await db_session.refresh(banned_booking)
+    await db_session.refresh(promoted_booking)
+    await db_session.refresh(host_booking)
+    await db_session.refresh(host_waiter)
+    await db_session.refresh(player_event)
+    await db_session.refresh(organizer_event)
+    await db_session.refresh(ban)
+
+    assert banned_booking.status == BookingStatus.CANCELLED_BY_SYSTEM
+    assert promoted_booking.status == BookingStatus.CONFIRMED
+    assert player_event.current_confirmed == 1
+    assert host_booking.status == BookingStatus.CANCELLED_BY_SYSTEM
+    assert host_waiter.status == BookingStatus.CANCELLED_BY_SYSTEM
+    assert organizer_event.status == EventStatus.CANCELLED
+    assert organizer_event.current_confirmed == 0
+    assert organizer_event.promoted_to_datetime <= now
+    assert ban.effects_processed_at is not None
+
+
+@pytest.mark.asyncio
+async def test_unban_does_not_restore_revoked_access_tokens(
+    async_client: AsyncClient,
+    create_mock_user,
+    db_session: AsyncSession,
+) -> None:
+    target, token = await create_mock_user()
+    _, admin_token = await create_mock_user(is_superuser=True)
+    response = await async_client.post(
+        f"/api/v1/moderation/users/{target.id}/bans",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={"reason": "Temporary policy suspension"},
+    )
+    assert response.status_code == 201
+    ban_id = uuid.UUID(response.json()["id"])
+    ban = await db_session.get(AccountBan, ban_id)
+    await db_session.refresh(target)
+    target.banned_until = datetime.now(UTC) - timedelta(seconds=1)
+    assert ban is not None
+    ban.expires_at = target.banned_until
+    await db_session.commit()
+
+    notification_service = Mock()
+    notification_service.notify = AsyncMock()
+    service = BanManagementService(
+        user_repo=UserRepository(db_session),
+        ban_repo=AccountBanRepository(db_session),
+        complaint_repo=ComplaintRepository(db_session),
+        violation_repo=UserViolationRepository(db_session),
+        audit_repo=AuditLogRepository(db_session),
+        refresh_token_repo=RefreshTokenRepository(db_session),
+        event_repo=EventRepository(db_session),
+        booking_repo=BookingRepository(db_session),
+        notification_service=notification_service,
+    )
+    assert await service.expire_bans() == 1
+    await db_session.commit()
+
+    await db_session.refresh(target)
+    assert target.status == UserStatus.ACTIVE
+    assert target.banned_until is None
+    response = await async_client.get(
+        "/api/v1/users/me", headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 401

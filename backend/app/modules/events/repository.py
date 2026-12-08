@@ -1,7 +1,7 @@
 import uuid
 from collections import defaultdict
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from math import ceil
 from typing import Any, Literal, NamedTuple
 
@@ -284,6 +284,27 @@ class EventRepository(BaseRepository[Event]):
             .with_for_update()
         )
         return result.scalar_one_or_none()
+
+    async def lock_cancellable_for_organizer(
+        self, organizer_id: uuid.UUID, at: datetime
+    ) -> Sequence[Event]:
+        result = await self.session.execute(
+            select(Event)
+            .where(
+                Event.organizer_id == organizer_id,
+                Event.is_deleted.is_(False),
+                or_(
+                    Event.status == EventStatus.ON_MODERATION,
+                    and_(
+                        Event.status == EventStatus.PUBLISHED,
+                        Event.start_datetime > at,
+                    ),
+                ),
+            )
+            .order_by(Event.start_datetime, Event.id)
+            .with_for_update(skip_locked=True)
+        )
+        return result.scalars().all()
 
     async def is_event_favorite(self, event_id: uuid.UUID, user_id: uuid.UUID) -> bool:
         from app.modules.favorites.models import Favorite
@@ -615,6 +636,9 @@ class EventRepository(BaseRepository[Event]):
 
         event.status = EventStatus.CANCELLED
         event.current_confirmed = 0
+        now = datetime.now(UTC)
+        if event.promoted_to_datetime is not None and event.promoted_to_datetime > now:
+            event.promoted_to_datetime = now
         self.session.add(event)
         await self.session.execute(
             update(Booking)

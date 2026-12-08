@@ -1,10 +1,12 @@
 import uuid
 from datetime import datetime
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.modules.events.schemas import EventRead
+from app.modules.moderation.models import ComplaintStatus
 from app.modules.users.enums import UserStatus
 
 
@@ -63,20 +65,6 @@ class AdminAuditLogPage(BaseModel):
     total_pages: int
 
 
-class UserViolationCreate(BaseModel):
-    reason: str = Field(min_length=3, max_length=1000)
-
-    @field_validator("reason", mode="before")
-    @classmethod
-    def strip_reason(cls, value: str) -> str:
-        if isinstance(value, str):
-            stripped = value.strip()
-            if len(stripped) < 3:
-                raise ValueError("Violation reason must be at least 3 characters")
-            return stripped
-        return value
-
-
 class UserViolationHistoryItem(BaseModel):
     id: uuid.UUID
     reason: str
@@ -107,7 +95,73 @@ class AdminUserViolationPage(BaseModel):
     total_pages: int
 
 
-class UserViolationRecordResult(BaseModel):
-    violation: AdminUserViolationRead
-    violations_in_last_30_days: int
-    auto_banned: bool
+class ComplaintCreate(BaseModel):
+    event_id: uuid.UUID
+    reason: str = Field(min_length=3, max_length=1000)
+
+    @field_validator("reason", mode="before")
+    @classmethod
+    def strip_reason(cls, value: str) -> str:
+        if isinstance(value, str):
+            stripped = value.strip()
+            if len(stripped) < 3:
+                raise ValueError("Complaint reason must be at least 3 characters")
+            return stripped
+        return value
+
+
+class ComplaintRead(BaseModel):
+    id: uuid.UUID
+    author_id: uuid.UUID
+    target_user_id: uuid.UUID
+    target_entity: str
+    target_id: uuid.UUID
+    reason: str
+    status: ComplaintStatus
+    created_at: datetime
+    resolved_at: datetime | None
+    ban_id: uuid.UUID | None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ComplaintPage(BaseModel):
+    items: list[ComplaintRead]
+    total: int
+    page: int
+    total_pages: int
+
+
+class ComplaintResolveRequest(BaseModel):
+    status: Literal["Violation_Confirmed", "Rejected"]
+
+
+class AccountBanCreate(BaseModel):
+    reason: str = Field(min_length=3, max_length=1000)
+
+    @field_validator("reason", mode="before")
+    @classmethod
+    def strip_reason(cls, value: str) -> str:
+        if isinstance(value, str):
+            stripped = value.strip()
+            if len(stripped) < 3:
+                raise ValueError("Ban reason must be at least 3 characters")
+            return stripped
+        return value
+
+
+class AccountBanRead(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    admin_id: uuid.UUID | None
+    reason: str
+    issued_at: datetime
+    expires_at: datetime
+    is_active: bool
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ComplaintResolveResult(BaseModel):
+    complaint: ComplaintRead
+    ban: AccountBanRead | None = None

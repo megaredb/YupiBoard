@@ -208,6 +208,20 @@ class BookingRepository(BaseRepository[Booking]):
         )
         return result.scalar_one_or_none()
 
+    async def has_complaint_eligible_booking(
+        self, event_id: uuid.UUID, user_id: uuid.UUID
+    ) -> bool:
+        count = await self.session.scalar(
+            select(func.count())
+            .select_from(Booking)
+            .where(
+                Booking.event_id == event_id,
+                Booking.user_id == user_id,
+                Booking.status != BookingStatus.REJECTED,
+            )
+        )
+        return bool(count)
+
     async def list_active_upcoming_for_user(
         self, user_id: uuid.UUID
     ) -> Sequence[Booking]:

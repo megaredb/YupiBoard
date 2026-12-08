@@ -206,6 +206,22 @@ class BookingService:
                 },
             )
         )
+        await self.notification_service.notify(
+            NotificationCreate(
+                user_id=event.organizer_id,
+                notification_type=NotificationType.BOOKING_REQUESTED,
+                title="Waitlist Player Confirmed",
+                message=(
+                    f"A waitlisted player has been automatically confirmed "
+                    f"for {event.title}."
+                ),
+                metadata_payload={
+                    "event_id": str(event.id),
+                    "booking_id": str(booking.id),
+                    "from_waitlist": True,
+                },
+            )
+        )
 
     async def list_for_user(
         self,
@@ -438,6 +454,45 @@ class BookingService:
             await self._promote_from_waitlist(event)
         await self._publish_event_update(event)
         return updated
+
+    async def cancel_for_account_ban(
+        self,
+        event_id: uuid.UUID,
+        booking_id: uuid.UUID,
+        player_id: uuid.UUID,
+        now: datetime,
+    ) -> bool:
+        event = await self.event_repo.lock_event(event_id)
+        if (
+            event is None
+            or event.start_datetime <= now
+            or event.status not in (EventStatus.PUBLISHED, EventStatus.ON_MODERATION)
+        ):
+            return False
+        booking = await self.booking_repo.get_by_id_for_event(booking_id, event_id)
+        if (
+            booking is None
+            or booking.user_id != player_id
+            or booking.status not in ACTIVE_BOOKING_STATUSES
+        ):
+            return False
+
+        was_confirmed = booking.status == BookingStatus.CONFIRMED
+        if was_confirmed:
+            await self.event_repo.update(
+                event, current_confirmed=max(0, event.current_confirmed - 1)
+            )
+        await self.booking_repo.update(
+            booking,
+            status=BookingStatus.CANCELLED_BY_SYSTEM,
+            is_preapproved=False,
+            preapproved_at=None,
+            exclude_none=False,
+        )
+        if was_confirmed:
+            await self._promote_from_waitlist(event)
+        await self._publish_event_update(event)
+        return True
 
     async def mark_attendance(
         self,

@@ -72,6 +72,9 @@ class User(Base, UUIDMixin, TimestampMixin):
     banned_until: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    session_version: Mapped[int] = mapped_column(
+        Integer, server_default="0", nullable=False
+    )
     banner_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     city: Mapped[str | None] = mapped_column(String(100), nullable=True)
     contact_info: Mapped[str | None] = mapped_column(Text, nullable=True)
