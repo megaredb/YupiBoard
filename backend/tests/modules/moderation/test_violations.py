@@ -416,7 +416,7 @@ async def test_ban_effects_cancel_future_bookings_and_organizer_events(
     assert host_waiter.status == BookingStatus.CANCELLED_BY_SYSTEM
     assert organizer_event.status == EventStatus.CANCELLED
     assert organizer_event.current_confirmed == 0
-    assert organizer_event.promoted_to_datetime <= now
+    assert organizer_event.promoted_to_datetime is None
     assert ban.effects_processed_at is not None
 
 

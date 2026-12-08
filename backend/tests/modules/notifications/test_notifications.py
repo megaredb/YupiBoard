@@ -67,6 +67,9 @@ def test_types_for_category() -> None:
     )
     assert NotificationType.REMINDER_2H in types_for(NotificationCategory.EVENT_UPDATES)
     assert set(types_for(NotificationCategory.SYSTEM)) == {
+        NotificationType.PROMOTION_ACTIVATED,
+        NotificationType.PROMOTION_FAILED,
+        NotificationType.PROMOTION_REFUNDED,
         NotificationType.USER_VIOLATION_RECORDED,
         NotificationType.ACCOUNT_TEMPORARILY_BANNED,
         NotificationType.ACCOUNT_UNBANNED,
@@ -116,7 +119,12 @@ def test_create_schema_rejects_too_long_title() -> None:
 
 def test_filter_params_defaults_and_limits() -> None:
     params = NotificationFilterParams()
-    assert (params.page, params.limit, params.category) == (1, 10, None)
+    assert (params.page, params.limit, params.category, params.notification_type) == (
+        1,
+        20,
+        None,
+        None,
+    )
     with pytest.raises(ValidationError):
         NotificationFilterParams(limit=101)
 

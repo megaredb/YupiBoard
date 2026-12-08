@@ -1,7 +1,7 @@
 """create user violations and temporary ban expiry
 
-Revision ID: d0e1f2a3b4c5
-Revises: d3e4f5a6b7c8
+Revision ID: e1f2a3b4c5d6
+Revises: d0e1f2a3b4c5
 """
 
 from collections.abc import Sequence
@@ -10,8 +10,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "d0e1f2a3b4c5"
-down_revision: str | Sequence[str] | None = "d3e4f5a6b7c8"
+revision: str = "e1f2a3b4c5d6"
+down_revision: str | Sequence[str] | None = "d0e1f2a3b4c5"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

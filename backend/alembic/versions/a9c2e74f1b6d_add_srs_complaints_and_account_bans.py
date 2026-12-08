@@ -1,7 +1,7 @@
 """Add SRS complaints, account bans, and immediate session revocation.
 
 Revision ID: a9c2e74f1b6d
-Revises: d0e1f2a3b4c5
+Revises: e1f2a3b4c5d6
 """
 
 from collections.abc import Sequence
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "a9c2e74f1b6d"
-down_revision: str | Sequence[str] | None = "d0e1f2a3b4c5"
+down_revision: str | Sequence[str] | None = "e1f2a3b4c5d6"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

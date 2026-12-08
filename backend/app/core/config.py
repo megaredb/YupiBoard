@@ -1,3 +1,4 @@
+from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -87,6 +88,19 @@ class Settings(BaseSettings):
     ]
     FRONTEND_URL: str = "https://yupiboard.localhost"
 
+    # Stripe (empty secret key disables payments)
+    STRIPE_SECRET_KEY: str = ""
+    STRIPE_WEBHOOK_SECRET: str = ""
+    STRIPE_CURRENCY: str = "uah"
+    STRIPE_TIMEOUT_SECONDS: float = 10.0
+    STRIPE_MAX_NETWORK_RETRIES: int = 2
+
+    PROMOTION_PRICE_PER_DAY: Decimal = Decimal("50.00")
+    # How long a Stripe Checkout page stays payable (Stripe allows 30 min .. 24 h).
+    PROMOTION_CHECKOUT_TTL_MINUTES: int = 60
+    # Pending payments older than this are checked against Stripe by a background task.
+    PROMOTION_RECONCILE_AFTER_MINUTES: int = 15
+
     # Google OAuth
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
@@ -113,6 +127,22 @@ class Settings(BaseSettings):
 
     # Redis
     REDIS_URL: str = "redis://127.0.0.1:6379/0"
+
+    # Firebase Cloud Messaging (Android push). Path to the service account JSON key,
+    # relative to the repository root; push is off while it is unset or missing.
+    FIREBASE_CREDENTIALS_FILE: str | None = None
+
+    @property
+    def firebase_credentials_path(self) -> Path | None:
+        if not self.FIREBASE_CREDENTIALS_FILE:
+            return None
+        path = Path(self.FIREBASE_CREDENTIALS_FILE)
+        path = path if path.is_absolute() else ROOT_DIR / path
+        return path if path.is_file() else None
+
+    @property
+    def is_push_enabled(self) -> bool:
+        return self.firebase_credentials_path is not None
 
     @property
     def is_production(self) -> bool:

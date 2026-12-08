@@ -9,6 +9,10 @@
   "entryFree": "Вартість: безкоштовно",
   "viewEvent": "Переглянути подію",
   "reason": "Причина: {{reason}}",
+  "pushChannel": {
+    "name": "Бронювання та події",
+    "description": "Заявки й рішення щодо бронювань, оновлення подій і нагадування"
+  },
   "types": {
     "BOOKING_REQUESTED": {
       "title": "Нова заявка",
@@ -25,6 +29,9 @@
     "BOOKING_CANCELLED_BY_PLAYER": {
       "title": "Бронювання скасовано",
       "message": "Гравець скасував бронювання на «{{event}}»."
+    },
+    "BOOKING_CANCELLED_BY_SYSTEM": {
+      "title": "Заявку закрито"
     },
     "BOOKING_REMOVED_BY_ORGANIZER": {
       "title": "Вас вилучено з події",
@@ -61,6 +68,24 @@
     },
     "ATTENDANCE_MARKED": {
       "title": "Присутність підтверджено"
+    },
+    "PROMOTION_ACTIVATED": {
+      "title": "Подію просунуто"
+    },
+    "PROMOTION_FAILED": {
+      "title": "Оплата просування не пройшла"
+    },
+    "PROMOTION_REFUNDED": {
+      "title": "Кошти за просування повернено"
+    },
+    "USER_VIOLATION_RECORDED": {
+      "title": "Зафіксовано порушення"
+    },
+    "ACCOUNT_TEMPORARILY_BANNED": {
+      "title": "Акаунт тимчасово заблоковано"
+    },
+    "ACCOUNT_UNBANNED": {
+      "title": "Блокування акаунта завершено"
     }
   }
 }

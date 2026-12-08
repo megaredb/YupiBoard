@@ -6,7 +6,11 @@ from fastapi.responses import StreamingResponse
 
 from app.core.realtime import realtime_broker, user_channel
 from app.modules.auth.dependencies import get_current_user
-from app.modules.notifications.dependencies import get_notification_service
+from app.modules.notifications.dependencies import (
+    get_notification_service,
+    get_push_device_service,
+)
+from app.modules.notifications.push_service import PushDeviceService
 from app.modules.notifications.schemas import (
     DeletedCountResponse,
     MarkAllReadResponse,
@@ -16,6 +20,8 @@ from app.modules.notifications.schemas import (
     NotificationMetadataFilter,
     NotificationPage,
     NotificationRead,
+    PushDeviceRegister,
+    PushDeviceUnregister,
     UnreadCountResponse,
 )
 from app.modules.notifications.service import NotificationService
@@ -40,6 +46,33 @@ async def stream_notifications(
             "X-Accel-Buffering": "no",
         },
     )
+
+
+@router.put(
+    "/push-devices",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Register this device for push notifications, or update its language",
+)
+async def register_push_device(
+    data: PushDeviceRegister,
+    current_user: Annotated[User, Depends(get_current_user)],
+    push_device_service: Annotated[PushDeviceService, Depends(get_push_device_service)],
+) -> None:
+    await push_device_service.register(current_user.id, data)
+
+
+@router.post(
+    "/push-devices/unregister",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Stop push notifications to this device (call before logging out)",
+)
+async def unregister_push_device(
+    data: PushDeviceUnregister,
+    current_user: Annotated[User, Depends(get_current_user)],
+    push_device_service: Annotated[PushDeviceService, Depends(get_push_device_service)],
+) -> None:
+    # The token travels in the body: as a path segment it would end up in access logs.
+    await push_device_service.unregister(current_user.id, data.token)
 
 
 @router.get(

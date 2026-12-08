@@ -6,6 +6,7 @@ const TITLE_KEYS: Record<NotificationType, `notifications.types.${NotificationTy
   BOOKING_APPROVED: "notifications.types.BOOKING_APPROVED.title",
   BOOKING_REJECTED: "notifications.types.BOOKING_REJECTED.title",
   BOOKING_CANCELLED_BY_PLAYER: "notifications.types.BOOKING_CANCELLED_BY_PLAYER.title",
+  BOOKING_CANCELLED_BY_SYSTEM: "notifications.types.BOOKING_CANCELLED_BY_SYSTEM.title",
   BOOKING_REMOVED_BY_ORGANIZER: "notifications.types.BOOKING_REMOVED_BY_ORGANIZER.title",
   WAITLIST_PROMOTED: "notifications.types.WAITLIST_PROMOTED.title",
   EVENT_CANCELLED: "notifications.types.EVENT_CANCELLED.title",
@@ -17,6 +18,12 @@ const TITLE_KEYS: Record<NotificationType, `notifications.types.${NotificationTy
   NEW_EVENT_FROM_FOLLOWED: "notifications.types.NEW_EVENT_FROM_FOLLOWED.title",
   REVIEW_REMINDER: "notifications.types.REVIEW_REMINDER.title",
   ATTENDANCE_MARKED: "notifications.types.ATTENDANCE_MARKED.title",
+  PROMOTION_ACTIVATED: "notifications.types.PROMOTION_ACTIVATED.title",
+  PROMOTION_FAILED: "notifications.types.PROMOTION_FAILED.title",
+  PROMOTION_REFUNDED: "notifications.types.PROMOTION_REFUNDED.title",
+  USER_VIOLATION_RECORDED: "notifications.types.USER_VIOLATION_RECORDED.title",
+  ACCOUNT_TEMPORARILY_BANNED: "notifications.types.ACCOUNT_TEMPORARILY_BANNED.title",
+  ACCOUNT_UNBANNED: "notifications.types.ACCOUNT_UNBANNED.title",
 };
 
 const REQUESTED_RE = /^(.+) requested a seat at (.+)\.$/;

@@ -1,7 +1,7 @@
 import uuid
 from collections import defaultdict
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import datetime
 from math import ceil
 from typing import Any, Literal, NamedTuple
 
@@ -242,14 +242,13 @@ class EventRepository(BaseRepository[Event]):
         filters: EventFilterParams,
         distance_km: ColumnElement[Any] | None,
     ) -> list[Any]:
+        is_promoted_order = case(
+            (Event.promoted_to_datetime > func.now(), 0),
+            else_=1,
+        )
         if filters.sort_by is None:
-            is_promoted_order = case(
-                (Event.promoted_to_datetime > func.now(), 0),
-                else_=1,
-            )
             ordering: list[Any] = [
                 is_promoted_order,
-                Event.promoted_to_datetime.desc().nullslast(),
                 distance_km if distance_km is not None else Event.start_datetime.asc(),
             ]
         else:
@@ -263,7 +262,8 @@ class EventRepository(BaseRepository[Event]):
             if column is None:
                 raise ValueError("lat and lon are required to sort by distance")
             ordering = [
-                column.desc() if filters.sort_order == SortOrder.DESC else column.asc()
+                is_promoted_order,
+                column.desc() if filters.sort_order == SortOrder.DESC else column.asc(),
             ]
 
         ordering.append(Event.id)
@@ -636,9 +636,7 @@ class EventRepository(BaseRepository[Event]):
 
         event.status = EventStatus.CANCELLED
         event.current_confirmed = 0
-        now = datetime.now(UTC)
-        if event.promoted_to_datetime is not None and event.promoted_to_datetime > now:
-            event.promoted_to_datetime = now
+        event.promoted_to_datetime = None
         self.session.add(event)
         await self.session.execute(
             update(Booking)

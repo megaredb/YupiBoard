@@ -9,6 +9,10 @@
   "entryFree": "Entry: free",
   "viewEvent": "View event",
   "reason": "Reason: {{reason}}",
+  "pushChannel": {
+    "name": "Bookings and events",
+    "description": "Booking requests and decisions, event updates and reminders"
+  },
   "types": {
     "BOOKING_REQUESTED": {
       "title": "New Booking Request",
@@ -25,6 +29,9 @@
     "BOOKING_CANCELLED_BY_PLAYER": {
       "title": "Booking Cancelled",
       "message": "A player cancelled their booking for {{event}}."
+    },
+    "BOOKING_CANCELLED_BY_SYSTEM": {
+      "title": "Booking Closed"
     },
     "BOOKING_REMOVED_BY_ORGANIZER": {
       "title": "Removed from Event",
@@ -61,6 +68,24 @@
     },
     "ATTENDANCE_MARKED": {
       "title": "Attendance Confirmed"
+    },
+    "PROMOTION_ACTIVATED": {
+      "title": "Event Promoted"
+    },
+    "PROMOTION_FAILED": {
+      "title": "Promotion Payment Failed"
+    },
+    "PROMOTION_REFUNDED": {
+      "title": "Promotion Refunded"
+    },
+    "USER_VIOLATION_RECORDED": {
+      "title": "Account Violation Recorded"
+    },
+    "ACCOUNT_TEMPORARILY_BANNED": {
+      "title": "Account Temporarily Banned"
+    },
+    "ACCOUNT_UNBANNED": {
+      "title": "Account Ban Expired"
     }
   }
 }

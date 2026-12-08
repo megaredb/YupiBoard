@@ -29,7 +29,8 @@ from app.modules.events.schemas import (
 )
 from app.modules.moderation.auto_check import run_event_auto_moderation
 from app.modules.moderation.models import AuditActionType
-from app.modules.notifications.enums import NotificationType
+from app.modules.notifications.enums import NotificationType, PushVariant
+from app.modules.notifications.push_copy import PushCopy
 from app.modules.notifications.schemas import NotificationCreate
 from app.modules.notifications.service import NotificationService
 from app.modules.users.models import User
@@ -184,6 +185,9 @@ class EventService:
                             "event_id": str(event.id),
                             "reason": auto_reason,
                         },
+                        push_copy=PushCopy(
+                            params={"event": event.title, "reason": auto_reason or ""},
+                        ),
                     )
                 )
 
@@ -378,6 +382,9 @@ class EventService:
                         title="Venue Details Updated",
                         message=f"Event details updated for {target_event.title}.",
                         metadata_payload={"event_id": str(target_event.id)},
+                        push_copy=PushCopy(
+                            params={"event": target_event.title},
+                        ),
                     )
                     for recipient_id in recipient_ids
                 ]
@@ -482,6 +489,9 @@ class EventService:
                         title="Event Cancelled",
                         message=f"The event {event.title} has been cancelled by the organizer.",
                         metadata_payload={"event_id": str(event.id)},
+                        push_copy=PushCopy(
+                            params={"event": event.title},
+                        ),
                     )
                     for recipient_id in recipient_ids
                 ]
@@ -574,6 +584,10 @@ class EventService:
                         "your players within 48 hours."
                     ),
                     metadata_payload={**meta, "target_role": "Player"},
+                    push_copy=PushCopy(
+                        variant=PushVariant.REVIEW_REMINDER_FOR_ORGANIZER,
+                        params={"event": event.title},
+                    ),
                 )
             )
             reminders.extend(
@@ -585,6 +599,9 @@ class EventService:
                         f"How was {event.title}? Rate the organizer within 48 hours."
                     ),
                     metadata_payload={**meta, "target_role": "Organizer"},
+                    push_copy=PushCopy(
+                        params={"event": event.title},
+                    ),
                 )
                 for player_id in attended.get(event.id, [])
             )
