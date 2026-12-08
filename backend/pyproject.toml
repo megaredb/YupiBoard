@@ -11,6 +11,7 @@ dependencies = [
     "email-validator>=2.3.0",
     "fastapi-mail>=1.6.8",
     "fastapi[standard]>=0.143.2",
+    "firebase-admin>=7.8.0",
     "google-auth>=2.62.0",
     "greenlet>=3.5.6",
     "httpx>=0.28.1",
@@ -22,6 +23,7 @@ dependencies = [
     "pyjwt[crypto]>=2.15.1",
     "redis>=5.0.0",
     "sqlalchemy>=2.1.4",
+    "stripe>=17.1.0",
     "taskiq>=0.13.0",
     "taskiq-redis>=1.2.4",
 ]

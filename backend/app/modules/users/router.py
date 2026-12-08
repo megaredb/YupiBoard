@@ -6,10 +6,16 @@ from app.core.config import settings
 from app.core.schemas import MessageResponse
 from app.core.storage import MediaService, get_media_service
 from app.core.types import UUID7
-from app.modules.auth.dependencies import get_current_superuser, get_current_user
+from app.modules.auth.dependencies import (
+    get_current_superuser,
+    get_current_user,
+    get_optional_current_user,
+)
 from app.modules.moderation.dependencies import get_user_violation_service
 from app.modules.moderation.schemas import UserViolationHistoryPage
 from app.modules.moderation.violation_service import UserViolationService
+from app.modules.subscriptions.dependencies import get_subscription_repository
+from app.modules.subscriptions.repository import SubscriptionRepository
 from app.modules.users.dependencies import get_user_service
 from app.modules.users.models import User
 from app.modules.users.schemas import (
@@ -38,9 +44,7 @@ async def get_current_user_profile(
 )
 async def list_my_violations(
     current_user: Annotated[User, Depends(get_current_user)],
-    service: Annotated[
-        UserViolationService, Depends(get_user_violation_service)
-    ],
+    service: Annotated[UserViolationService, Depends(get_user_violation_service)],
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> UserViolationHistoryPage:
@@ -168,9 +172,24 @@ async def list_users(
 async def get_user(
     user_id: UUID7,
     user_service: Annotated[UserService, Depends(get_user_service)],
+    subscription_repo: Annotated[
+        SubscriptionRepository, Depends(get_subscription_repository)
+    ],
+    current_user: Annotated[User | None, Depends(get_optional_current_user)] = None,
 ) -> UserPublicRead:
     user = await user_service.get_by_id(user_id)
-    return UserPublicRead.model_validate(user)
+    followers_count = await subscription_repo.count_followers(user.id)
+    is_following = (
+        await subscription_repo.exists(current_user.id, user.id)
+        if current_user is not None and current_user.id != user.id
+        else False
+    )
+    return UserPublicRead.model_validate(user).model_copy(
+        update={
+            "followers_count": followers_count,
+            "is_following": is_following,
+        }
+    )
 
 
 @router.patch(

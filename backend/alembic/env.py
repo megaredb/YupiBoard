@@ -16,8 +16,10 @@ from app.modules.events.models import Event  # noqa: F401
 from app.modules.favorites.models import Favorite  # noqa: F401
 from app.modules.locations.models import City, Country  # noqa: F401
 from app.modules.moderation.models import AdminAuditLog, UserViolation  # noqa: F401
-from app.modules.notifications.models import Notification  # noqa: F401
+from app.modules.notifications.models import Notification, PushDevice  # noqa: F401
+from app.modules.promotions.models import PromotionTransaction  # noqa: F401
 from app.modules.reviews.models import Review  # noqa: F401
+from app.modules.subscriptions.models import OrganizerSubscription  # noqa: F401
 from app.modules.users.models import User  # noqa: F401
 
 config = context.config

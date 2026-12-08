@@ -76,6 +76,8 @@ class UserPublicRead(BaseModel):
     rating_as_organizer_count: int = 0
     events_played_count: int = 0
     events_hosted_count: int = 0
+    followers_count: int = 0
+    is_following: bool = False
     created_at: datetime
 
     @field_serializer("avatar_url", "banner_url")

@@ -1,6 +1,9 @@
+import logging
 import uuid
 from collections.abc import Sequence
+from typing import Any
 
+from app.core.config import settings
 from app.core.exceptions import NotFoundException
 from app.core.realtime import RealtimeBroker, realtime_broker
 from app.modules.notifications.enums import (
@@ -16,7 +19,15 @@ from app.modules.notifications.schemas import (
     NotificationCreate,
     NotificationFilterParams,
     NotificationRead,
+    PushJob,
 )
+
+logger = logging.getLogger("yupiboard.notifications")
+
+
+def _event_id(metadata_payload: dict[str, Any] | None) -> str | None:
+    value = (metadata_payload or {}).get("event_id")
+    return value if isinstance(value, str) and value else None
 
 
 class NotificationService:
@@ -30,36 +41,78 @@ class NotificationService:
 
     async def notify(self, data: NotificationCreate) -> Notification:
         """Called by other modules' services."""
-        notification = await self.notification_repo.create_notification(
-            user_id=data.user_id,
-            notification_type=data.notification_type,
-            title=data.title,
-            message=data.message,
-            metadata_payload=data.metadata_payload,
-        )
+        kwargs: dict[str, Any] = {
+            "user_id": data.user_id,
+            "notification_type": data.notification_type,
+            "title": data.title,
+            "message": data.message,
+            "metadata_payload": data.metadata_payload,
+        }
+        if data.dedup_key is not None:
+            kwargs["dedup_key"] = data.dedup_key
+        notification = await self.notification_repo.create_notification(**kwargs)
         await self._publish_created(notification)
+        await self._enqueue_push([notification], [data])
         return notification
 
     async def notify_many(
         self, items: Sequence[NotificationCreate]
     ) -> Sequence[Notification]:
-        """Store several notifications in one flush (e.g. fan-out to attendees)."""
+        """Store several notifications in one flush (e.g. fan-out to attendees).
+
+        When any item carries a `dedup_key`, duplicates are skipped at the DB level
+        and SSE / push delivery runs only for the newly inserted rows.
+        """
         if not items:
             return []
-        notifications = await self.notification_repo.create_many(
-            [
+
+        has_dedup = any(item.dedup_key is not None for item in items)
+        if not has_dedup:
+            notifications = await self.notification_repo.create_many(
+                [
+                    {
+                        "user_id": item.user_id,
+                        "notification_type": item.notification_type,
+                        "title": item.title,
+                        "message": item.message,
+                        "metadata_payload": item.metadata_payload,
+                    }
+                    for item in items
+                ]
+            )
+            matched_items = list(items)
+        else:
+            unique_items: list[NotificationCreate] = []
+            seen_keys: set[str] = set()
+            for item in items:
+                if item.dedup_key is not None:
+                    if item.dedup_key in seen_keys:
+                        continue
+                    seen_keys.add(item.dedup_key)
+                unique_items.append(item)
+
+            rows = [
                 {
+                    "id": uuid.uuid7(),
                     "user_id": item.user_id,
                     "notification_type": item.notification_type,
                     "title": item.title,
                     "message": item.message,
                     "metadata_payload": item.metadata_payload,
+                    "dedup_key": item.dedup_key,
                 }
-                for item in items
+                for item in unique_items
             ]
-        )
+            by_id = {
+                row["id"]: item for row, item in zip(rows, unique_items, strict=True)
+            }
+            notifications = await self.notification_repo.create_many_dedup(rows)
+            matched_items = [by_id[n.id] for n in notifications if n.id in by_id]
+
         for notification in notifications:
             await self._publish_created(notification)
+        if notifications and len(matched_items) == len(notifications):
+            await self._enqueue_push(notifications, matched_items)
         return notifications
 
     async def _publish_created(self, notification: Notification) -> None:
@@ -75,10 +128,49 @@ class NotificationService:
             notification.user_id, "notification.created", payload
         )
 
+    async def _enqueue_push(
+        self,
+        notifications: Sequence[Notification],
+        items: Sequence[NotificationCreate],
+    ) -> None:
+        """Hands the push to the worker so FCM latency never slows the request."""
+        if not settings.is_push_enabled:
+            return
+        jobs = [
+            PushJob(
+                user_id=notification.user_id,
+                notification_id=notification.id,
+                notification_type=notification.notification_type,
+                title=notification.title,
+                message=notification.message,
+                push_copy=data.push_copy,
+                event_id=_event_id(notification.metadata_payload),
+            ).model_dump(mode="json")
+            for notification, data in zip(notifications, items, strict=True)
+        ]
+        try:
+            from app.modules.notifications.tasks import send_push_notifications
+
+            await send_push_notifications.kiq(jobs)
+        except Exception as exc:  # noqa: BLE001
+            # Like the SSE publish: the stored notification stays the source of truth.
+            logger.warning("Failed to enqueue push notifications: %s", exc)
+
     async def list_for_user(
         self, user_id: uuid.UUID, filters: NotificationFilterParams
     ) -> tuple[Sequence[Notification], int, int]:
-        types = types_for(filters.category) if filters.category else None
+        if filters.notification_type is not None:
+            if (
+                filters.category is not None
+                and NOTIFICATION_CATEGORY[filters.notification_type]
+                is not filters.category
+            ):
+                return [], 0, 1
+            types = [filters.notification_type]
+        elif filters.category is not None:
+            types = types_for(filters.category)
+        else:
+            types = None
         return await self.notification_repo.list_for_user(
             user_id,
             types=types,

@@ -1,14 +1,27 @@
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Self
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field, computed_field
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    ConfigDict,
+    Field,
+    computed_field,
+    model_validator,
+)
 
 from app.modules.notifications.enums import (
     NOTIFICATION_CATEGORY,
+    PUSH_VARIANT_TYPE,
     NotificationCategory,
     NotificationType,
+    PushLanguage,
 )
+from app.modules.notifications.push_copy import PushCopy
+
+# FCM registration tokens are ~160 characters; the limit only guards the column.
+PUSH_TOKEN_MAX_LENGTH = 512
 
 
 class NotificationCreate(BaseModel):
@@ -17,6 +30,22 @@ class NotificationCreate(BaseModel):
     title: str = Field(min_length=1, max_length=150)
     message: str = Field(min_length=1)
     metadata_payload: dict[str, Any] | None = None
+    dedup_key: str | None = Field(
+        default=None,
+        max_length=200,
+        description="Idempotency key preventing duplicate notifications and pushes",
+    )
+    push_copy: PushCopy | None = Field(
+        default=None,
+        description="Localizable push text; without it the push repeats title/message",
+    )
+
+    @model_validator(mode="after")
+    def _variant_matches_type(self) -> Self:
+        variant = self.push_copy.variant if self.push_copy else None
+        if variant is not None and PUSH_VARIANT_TYPE[variant] != self.notification_type:
+            raise ValueError(f"{variant} is a wording of {PUSH_VARIANT_TYPE[variant]}")
+        return self
 
 
 class NotificationRead(BaseModel):
@@ -44,9 +73,12 @@ class NotificationFilterParams(BaseModel):
     category: NotificationCategory | None = Field(
         default=None, description="Tab filter; omit for all notifications"
     )
+    notification_type: NotificationType | None = Field(
+        default=None, description="Exact notification type filter"
+    )
     is_read: bool | None = None
     page: int = Field(default=1, ge=1)
-    limit: int = Field(default=10, ge=1, le=100)
+    limit: int = Field(default=20, ge=1, le=100)
 
     model_config = ConfigDict(extra="forbid")
 
@@ -92,3 +124,30 @@ class NotificationMetadataFilter(BaseModel):
     value: str | int | bool = Field(examples=["0198f1a2-..."])
 
     model_config = ConfigDict(extra="forbid")
+
+
+class PushDeviceUnregister(BaseModel):
+    token: str = Field(min_length=1, max_length=PUSH_TOKEN_MAX_LENGTH)
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class PushDeviceRegister(BaseModel):
+    token: str = Field(min_length=1, max_length=PUSH_TOKEN_MAX_LENGTH)
+    language: PushLanguage = Field(
+        description="App language the device's push notifications are written in"
+    )
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class PushJob(BaseModel):
+    """One stored notification to deliver as a push to all of its user's devices."""
+
+    user_id: uuid.UUID
+    notification_id: uuid.UUID
+    notification_type: NotificationType
+    title: str
+    message: str
+    push_copy: PushCopy | None = None
+    event_id: str | None = None

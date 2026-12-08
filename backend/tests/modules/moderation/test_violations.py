@@ -4,9 +4,10 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import ForbiddenException
 from app.modules.moderation.models import UserViolation
 from app.modules.moderation.repository import (
     AuditLogRepository,
@@ -65,12 +66,15 @@ async def test_auto_ban_threshold(
     audit_repo.create_log = AsyncMock()
     notification_service = Mock()
     notification_service.notify = AsyncMock()
+    token_repo = Mock()
+    token_repo.revoke_all_for_user = AsyncMock()
 
     service = UserViolationService(
         user_repo=user_repo,
         violation_repo=violation_repo,
         audit_repo=audit_repo,
         notification_service=notification_service,
+        token_repo=token_repo,
     )
     _violation, updated_user, count, auto_banned = await service.record_violation(
         target.id, admin, "Repeated harassment"
@@ -82,7 +86,41 @@ async def test_auto_ban_threshold(
         UserStatus.BANNED if expected_ban else UserStatus.ACTIVE
     )
     assert user_repo.update.await_count == int(expected_ban)
+    assert token_repo.revoke_all_for_user.await_count == int(expected_ban)
     assert notification_service.notify.await_count == 1 + int(expected_ban)
+
+
+@pytest.mark.asyncio
+async def test_administrator_cannot_receive_violation_or_be_banned() -> None:
+    target_admin = User(
+        id=uuid.uuid7(),
+        email="other-admin@example.com",
+        status=UserStatus.ACTIVE,
+        is_superuser=True,
+        is_deleted=False,
+    )
+    acting_admin = User(
+        id=uuid.uuid7(),
+        email="admin@example.com",
+        status=UserStatus.ACTIVE,
+        is_superuser=True,
+        is_deleted=False,
+    )
+    user_repo = Mock()
+    user_repo.lock_by_id = AsyncMock(return_value=target_admin)
+    violation_repo = Mock()
+    violation_repo.create_violation = AsyncMock()
+
+    service = UserViolationService(
+        user_repo=user_repo,
+        violation_repo=violation_repo,
+        audit_repo=Mock(),
+        notification_service=Mock(),
+    )
+
+    with pytest.raises(ForbiddenException, match="Administrators cannot be banned"):
+        await service.record_violation(target_admin.id, acting_admin, "Policy breach")
+    violation_repo.create_violation.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -178,89 +216,103 @@ async def test_admin_records_violations_and_auto_ban_counts_rolling_window(
     db_session: AsyncSession,
 ) -> None:
     target, target_token = await create_mock_user()
-    _other_user, other_token = await create_mock_user()
+    other_user, other_token = await create_mock_user()
     admin, admin_token = await create_mock_user(is_superuser=True)
     target_headers = {"Authorization": f"Bearer {target_token}"}
     other_headers = {"Authorization": f"Bearer {other_token}"}
     admin_headers = {"Authorization": f"Bearer {admin_token}"}
 
-    await UserViolationRepository(db_session).create_violation(
-        user_id=target.id,
-        admin_id=admin.id,
-        reason="Outside the rolling window",
-        created_at=datetime.now(UTC) - timedelta(days=31),
-    )
-    await db_session.commit()
-
-    assert (
-        await async_client.get("/api/v1/moderation/violations", headers=other_headers)
-    ).status_code == 403
-    assert (
-        await async_client.post(
-            f"/api/v1/moderation/users/{target.id}/violations",
-            headers=other_headers,
-            json={"reason": "Repeated harassment"},
+    try:
+        await UserViolationRepository(db_session).create_violation(
+            user_id=target.id,
+            admin_id=admin.id,
+            reason="Outside the rolling window",
+            created_at=datetime.now(UTC) - timedelta(days=31),
         )
-    ).status_code == 403
-    assert (
-        await async_client.post(
+        await db_session.commit()
+
+        assert (
+            await async_client.get(
+                "/api/v1/moderation/violations", headers=other_headers
+            )
+        ).status_code == 403
+        assert (
+            await async_client.post(
+                f"/api/v1/moderation/users/{target.id}/violations",
+                headers=other_headers,
+                json={"reason": "Repeated harassment"},
+            )
+        ).status_code == 403
+        assert (
+            await async_client.post(
+                f"/api/v1/moderation/users/{target.id}/violations",
+                headers=admin_headers,
+                json={"reason": "no"},
+            )
+        ).status_code == 422
+
+        for expected_recent_count in (1, 2):
+            response = await async_client.post(
+                f"/api/v1/moderation/users/{target.id}/violations",
+                headers=admin_headers,
+                json={"reason": "Repeated harassment"},
+            )
+            assert response.status_code == 201
+            assert (
+                response.json()["violations_in_last_30_days"] == expected_recent_count
+            )
+            assert response.json()["auto_banned"] is False
+
+        own_history = await async_client.get(
+            "/api/v1/users/me/violations", headers=target_headers
+        )
+        assert own_history.status_code == 200
+        assert own_history.json()["total"] == 3
+        assert (
+            await async_client.get("/api/v1/users/me/violations", headers=other_headers)
+        ).json()["total"] == 0
+
+        third_response = await async_client.post(
             f"/api/v1/moderation/users/{target.id}/violations",
             headers=admin_headers,
-            json={"reason": "no"},
+            json={"reason": "Another repeated violation"},
         )
-    ).status_code == 422
+        assert third_response.status_code == 201
+        result = third_response.json()
+        assert result["violations_in_last_30_days"] == 3
+        assert result["auto_banned"] is True
+        assert result["violation"]["user_status"] == UserStatus.BANNED
+        banned_until = datetime.fromisoformat(result["violation"]["banned_until"])
+        assert (
+            timedelta(days=29) < banned_until - datetime.now(UTC) <= timedelta(days=30)
+        )
 
-    for expected_recent_count in (1, 2):
-        response = await async_client.post(
-            f"/api/v1/moderation/users/{target.id}/violations",
+        admin_list = await async_client.get(
+            "/api/v1/moderation/violations",
+            params={"user_id": str(target.id)},
             headers=admin_headers,
-            json={"reason": "Repeated harassment"},
         )
-        assert response.status_code == 201
-        assert response.json()["violations_in_last_30_days"] == expected_recent_count
-        assert response.json()["auto_banned"] is False
-
-    own_history = await async_client.get(
-        "/api/v1/users/me/violations", headers=target_headers
-    )
-    assert own_history.status_code == 200
-    assert own_history.json()["total"] == 3
-    assert (
-        await async_client.get("/api/v1/users/me/violations", headers=other_headers)
-    ).json()["total"] == 0
-
-    third_response = await async_client.post(
-        f"/api/v1/moderation/users/{target.id}/violations",
-        headers=admin_headers,
-        json={"reason": "Another repeated violation"},
-    )
-    assert third_response.status_code == 201
-    result = third_response.json()
-    assert result["violations_in_last_30_days"] == 3
-    assert result["auto_banned"] is True
-    assert result["violation"]["user_status"] == UserStatus.BANNED
-    banned_until = datetime.fromisoformat(result["violation"]["banned_until"])
-    assert timedelta(days=29) < banned_until - datetime.now(UTC) <= timedelta(days=30)
-
-    admin_list = await async_client.get(
-        "/api/v1/moderation/violations",
-        params={"user_id": str(target.id)},
-        headers=admin_headers,
-    )
-    assert admin_list.status_code == 200
-    assert admin_list.json()["total"] == 4
-    assert all(
-        item["user_email"] == target.email for item in admin_list.json()["items"]
-    )
-
-    notifications = (
-        await db_session.scalars(
-            select(Notification).where(Notification.user_id == target.id)
+        assert admin_list.status_code == 200
+        assert admin_list.json()["total"] == 4
+        assert all(
+            item["user_email"] == target.email for item in admin_list.json()["items"]
         )
-    ).all()
-    notification_types = [item.notification_type for item in notifications]
-    assert notification_types.count(NotificationType.USER_VIOLATION_RECORDED) == 3
-    assert notification_types.count(NotificationType.ACCOUNT_TEMPORARILY_BANNED) == 1
+
+        notifications = (
+            await db_session.scalars(
+                select(Notification).where(Notification.user_id == target.id)
+            )
+        ).all()
+        notification_types = [item.notification_type for item in notifications]
+        assert notification_types.count(NotificationType.USER_VIOLATION_RECORDED) == 3
+        assert (
+            notification_types.count(NotificationType.ACCOUNT_TEMPORARILY_BANNED) == 1
+        )
+    finally:
+        await db_session.execute(
+            delete(User).where(User.id.in_([target.id, other_user.id, admin.id]))
+        )
+        await db_session.commit()
 
 
 @pytest.mark.asyncio
@@ -270,25 +322,33 @@ async def test_expired_auto_bans_are_removed_but_manual_bans_are_preserved(
 ) -> None:
     auto_banned, _ = await create_mock_user(status=UserStatus.BANNED)
     manual_banned, _ = await create_mock_user(status=UserStatus.BANNED)
-    user_repo = UserRepository(db_session)
-    await user_repo.update(
-        auto_banned,
-        banned_until=datetime.now(UTC) - timedelta(seconds=1),
-    )
-    await db_session.commit()
+    try:
+        user_repo = UserRepository(db_session)
+        await user_repo.update(
+            auto_banned,
+            banned_until=datetime.now(UTC) - timedelta(seconds=1),
+        )
+        await db_session.commit()
 
-    service = UserViolationService(
-        user_repo=user_repo,
-        violation_repo=UserViolationRepository(db_session),
-        audit_repo=AuditLogRepository(db_session),
-        notification_service=NotificationService(NotificationRepository(db_session)),
-    )
-    unbanned_count = await service.unban_expired()
+        service = UserViolationService(
+            user_repo=user_repo,
+            violation_repo=UserViolationRepository(db_session),
+            audit_repo=AuditLogRepository(db_session),
+            notification_service=NotificationService(
+                NotificationRepository(db_session)
+            ),
+        )
+        unbanned_count = await service.unban_expired()
 
-    assert unbanned_count == 1
-    await db_session.refresh(auto_banned)
-    await db_session.refresh(manual_banned)
-    assert auto_banned.status == UserStatus.ACTIVE
-    assert auto_banned.banned_until is None
-    assert manual_banned.status == UserStatus.BANNED
-    assert manual_banned.banned_until is None
+        assert unbanned_count == 1
+        await db_session.refresh(auto_banned)
+        await db_session.refresh(manual_banned)
+        assert auto_banned.status == UserStatus.ACTIVE
+        assert auto_banned.banned_until is None
+        assert manual_banned.status == UserStatus.BANNED
+        assert manual_banned.banned_until is None
+    finally:
+        await db_session.execute(
+            delete(User).where(User.id.in_([auto_banned.id, manual_banned.id]))
+        )
+        await db_session.commit()

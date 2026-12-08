@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "639819483201",
+    "project_id": "yuppiboard-32e87",
+    "storage_bucket": "yuppiboard-32e87.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:639819483201:android:0d02e3d3d893a61ca21ec0",
+        "android_client_info": {
+          "package_name": "com.yupiboard.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDgYB8vAsbOKvxBvYatsTdCklApvPql49g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

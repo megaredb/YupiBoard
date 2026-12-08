@@ -5,6 +5,7 @@ import { OfflineBanner } from "@/shared/components/offline-banner";
 import { Footer } from "@/shared/layout/footer";
 import { cn } from "@/shared/lib/cn";
 import { useCurrentUser } from "@/features/auth";
+import { usePushRegistration } from "@/features/notifications";
 import { AppHeader } from "@/features/shell/components/app-header";
 import { MobileTabBar } from "@/features/shell/components/mobile-tab-bar";
 import { useDocumentTitle } from "@/features/shell/hooks/use-document-title";
@@ -15,6 +16,8 @@ export function AppLayout() {
   const user = useCurrentUser();
   const { layout, titleKey } = useRouteStaticData();
   useDocumentTitle(titleKey);
+  // Here, not in the header: standalone pages have no header, and pushes are app-wide.
+  usePushRegistration();
   const hasChrome = layout !== "standalone";
   // Immersive pages bring their own phone bottom bar (e.g. booking on the event page).
   const hasTabBar = user !== null && layout === "default";

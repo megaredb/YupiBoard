@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import Depends
 
 from app.core.database import SessionDep
+from app.modules.auth.repository import RefreshTokenRepository
 from app.modules.events.dependencies import get_event_repository
 from app.modules.events.repository import EventRepository
 from app.modules.moderation.repository import (
@@ -40,6 +41,7 @@ def get_moderation_service(
 
 
 def get_user_violation_service(
+    session: SessionDep,
     user_repo: Annotated[UserRepository, Depends(get_user_repository)],
     violation_repo: Annotated[
         UserViolationRepository, Depends(get_user_violation_repository)
@@ -54,4 +56,5 @@ def get_user_violation_service(
         violation_repo=violation_repo,
         audit_repo=audit_repo,
         notification_service=notification_service,
+        token_repo=RefreshTokenRepository(session),
     )

@@ -19,8 +19,8 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.models import Base, UUIDMixin
-from app.modules.notifications.enums import NotificationType
+from app.core.models import Base, TimestampMixin, UUIDMixin
+from app.modules.notifications.enums import NotificationType, PushLanguage
 
 
 class Notification(Base, UUIDMixin):
@@ -68,6 +68,31 @@ class Notification(Base, UUIDMixin):
     metadata_payload: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB, nullable=True
     )
+    dedup_key: Mapped[str | None] = mapped_column(
+        String(200), unique=True, nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class PushDevice(Base, UUIDMixin, TimestampMixin):
+    """An app install that receives push notifications (an FCM registration token)."""
+
+    __tablename__ = "push_devices"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    # A token belongs to one install; signing in as someone else moves it to that user.
+    token: Mapped[str] = mapped_column(String(512), unique=True, nullable=False)
+    language: Mapped[PushLanguage] = mapped_column(
+        Enum(
+            PushLanguage,
+            name="push_language",
+            native_enum=False,
+            length=8,
+            values_callable=lambda enum: [item.value for item in enum],
+        ),
+        nullable=False,
     )
