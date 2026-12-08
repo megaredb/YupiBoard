@@ -1,5 +1,6 @@
 import uuid
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from math import ceil
 from typing import Literal
@@ -28,6 +29,14 @@ WAITLIST_ORDER = (
     Booking.created_at.asc(),
     Booking.id.asc(),
 )
+
+
+@dataclass(frozen=True, slots=True)
+class ClosedBookingRow:
+    booking_id: uuid.UUID
+    event_id: uuid.UUID
+    user_id: uuid.UUID
+    event_title: str
 
 
 class BookingRepository(BaseRepository[Booking]):
@@ -242,24 +251,35 @@ class BookingRepository(BaseRepository[Booking]):
         )
         return int(getattr(result, "rowcount", 0) or 0)
 
-    async def close_open_requests_of_started_events(self, now: datetime) -> int:
+    async def close_open_requests_of_started_events(
+        self, now: datetime
+    ) -> list[ClosedBookingRow]:
         """PENDING/WAITLIST -> CANCELLED_BY_SYSTEM once the event has started: nobody can
         accept them any more, so they must not keep showing as waiting for a seat."""
-        started_events = select(Event.id).where(Event.start_datetime <= now)
         result = await self.session.execute(
             update(Booking)
             .where(
+                Booking.event_id == Event.id,
+                Event.start_datetime <= now,
                 Booking.status.in_((BookingStatus.PENDING, BookingStatus.WAITLIST)),
-                Booking.event_id.in_(started_events),
             )
             .values(
                 status=BookingStatus.CANCELLED_BY_SYSTEM,
                 is_preapproved=False,
                 preapproved_at=None,
             )
+            .returning(Booking.id, Booking.event_id, Booking.user_id, Event.title)
             .execution_options(synchronize_session=False)
         )
-        return int(getattr(result, "rowcount", 0) or 0)
+        return [
+            ClosedBookingRow(
+                booking_id=row[0],
+                event_id=row[1],
+                user_id=row[2],
+                event_title=row[3],
+            )
+            for row in result.all()
+        ]
 
     async def get_confirmed_participants(self, event_id: uuid.UUID) -> Sequence[User]:
         result = await self.session.execute(

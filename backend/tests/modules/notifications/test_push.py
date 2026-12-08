@@ -29,7 +29,15 @@ from app.modules.notifications.push_service import PushDeviceService
 from app.modules.notifications.schemas import NotificationCreate, PushJob
 from app.modules.notifications.service import NotificationService
 
-ALL_PARAMS = {"event": "Catan Night", "player": "Ann", "host": "Bob", "reason": "Full"}
+ALL_PARAMS = {
+    "event": "Catan Night",
+    "player": "Ann",
+    "host": "Bob",
+    "reason": "Full",
+    "time": "18:00 UTC",
+    "address": "Main St 1",
+    "until": "01.01.2027 12:00 UTC",
+}
 
 
 # --- copy ---

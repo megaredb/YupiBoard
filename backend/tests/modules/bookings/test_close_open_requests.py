@@ -7,9 +7,10 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.bookings.models import Booking, BookingStatus
-from app.modules.bookings.repository import BookingRepository
+from app.modules.bookings.repository import BookingRepository, ClosedBookingRow
 from app.modules.bookings.service import BookingService
 from app.modules.events.models import Event, EventStatus
+from app.modules.notifications.enums import NotificationType
 from app.modules.users.models import User
 
 
@@ -45,12 +46,29 @@ def _event(session: AsyncSession, organizer: User, starts_in: timedelta) -> Even
 @pytest.mark.asyncio
 async def test_close_open_requests_delegates_to_repository() -> None:
     booking_repo = AsyncMock()
-    booking_repo.close_open_requests_of_started_events.return_value = 2
-    service = BookingService(booking_repo, AsyncMock())
+    notification_service = AsyncMock()
+    row = ClosedBookingRow(
+        booking_id=uuid.uuid7(),
+        event_id=uuid.uuid7(),
+        user_id=uuid.uuid7(),
+        event_title="Catan Night",
+    )
+    booking_repo.close_open_requests_of_started_events.return_value = [row]
+    service = BookingService(
+        booking_repo, AsyncMock(), notification_service=notification_service
+    )
     now = datetime.now(UTC)
 
-    assert await service.close_open_requests(now) == 2
+    assert await service.close_open_requests(now) == 1
     booking_repo.close_open_requests_of_started_events.assert_awaited_once_with(now)
+    notification_service.notify_many.assert_awaited_once()
+    sent_items = notification_service.notify_many.await_args.args[0]
+    assert len(sent_items) == 1
+    assert sent_items[0].user_id == row.user_id
+    assert (
+        sent_items[0].notification_type == NotificationType.BOOKING_CANCELLED_BY_SYSTEM
+    )
+    assert sent_items[0].dedup_key == f"BOOKING_CANCELLED_BY_SYSTEM:{row.booking_id}"
 
 
 @pytest.mark.asyncio
@@ -88,7 +106,8 @@ async def test_started_events_lose_pending_and_waitlist_bookings(
     for booking in (seat, request, queued, still_open):
         await db_session.refresh(booking)
 
-    assert closed >= 2
+    closed_ids = {row.booking_id for row in closed}
+    assert {request.id, queued.id} <= closed_ids
     assert seat.status == BookingStatus.CONFIRMED
     assert request.status == BookingStatus.CANCELLED_BY_SYSTEM
     assert queued.status == BookingStatus.CANCELLED_BY_SYSTEM

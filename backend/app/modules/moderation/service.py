@@ -1,3 +1,4 @@
+import logging
 import uuid
 from datetime import UTC, datetime
 
@@ -21,6 +22,8 @@ from app.modules.notifications.push_copy import PushCopy
 from app.modules.notifications.schemas import NotificationCreate
 from app.modules.notifications.service import NotificationService
 from app.modules.users.models import User
+
+logger = logging.getLogger("yupiboard.moderation")
 
 
 class ModerationService:
@@ -116,6 +119,7 @@ class ModerationService:
                     ),
                 )
             )
+        await self._enqueue_follower_notifications(event.id)
         await self.realtime.publish_event_update(
             event.id,
             "event.updated",
@@ -129,6 +133,18 @@ class ModerationService:
         )
         reloaded = await self.event_repo.get_by_id_with_organizer(event.id)
         return self._event_serializer.serialize_event(reloaded or event)
+
+    async def _enqueue_follower_notifications(self, event_id: uuid.UUID) -> None:
+        try:
+            from app.modules.subscriptions.tasks import notify_followers_of_new_event
+
+            await notify_followers_of_new_event.kiq(str(event_id))
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(
+                "Failed to enqueue follower notifications for event %s: %s",
+                event_id,
+                exc,
+            )
 
     async def reject_event(
         self, event_id: uuid.UUID, admin: User, reason: str

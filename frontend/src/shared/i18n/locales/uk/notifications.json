@@ -30,6 +30,9 @@
       "title": "Бронювання скасовано",
       "message": "Гравець скасував бронювання на «{{event}}»."
     },
+    "BOOKING_CANCELLED_BY_SYSTEM": {
+      "title": "Заявку закрито"
+    },
     "BOOKING_REMOVED_BY_ORGANIZER": {
       "title": "Вас вилучено з події",
       "message": "Організатор скасував ваше підтверджене місце на події «{{event}}»."
@@ -65,6 +68,15 @@
     },
     "ATTENDANCE_MARKED": {
       "title": "Присутність підтверджено"
+    },
+    "PROMOTION_ACTIVATED": {
+      "title": "Подію просунуто"
+    },
+    "PROMOTION_FAILED": {
+      "title": "Оплата просування не пройшла"
+    },
+    "PROMOTION_REFUNDED": {
+      "title": "Кошти за просування повернено"
     }
   }
 }

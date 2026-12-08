@@ -7,6 +7,7 @@ class NotificationType(StrEnum):
     BOOKING_APPROVED = "BOOKING_APPROVED"
     BOOKING_REJECTED = "BOOKING_REJECTED"
     BOOKING_CANCELLED_BY_PLAYER = "BOOKING_CANCELLED_BY_PLAYER"
+    BOOKING_CANCELLED_BY_SYSTEM = "BOOKING_CANCELLED_BY_SYSTEM"
     BOOKING_REMOVED_BY_ORGANIZER = "BOOKING_REMOVED_BY_ORGANIZER"
     WAITLIST_PROMOTED = "WAITLIST_PROMOTED"
     EVENT_APPROVED = "EVENT_APPROVED"
@@ -36,6 +37,7 @@ NOTIFICATION_CATEGORY: dict[NotificationType, NotificationCategory] = {
     NotificationType.BOOKING_APPROVED: NotificationCategory.REQUESTS,
     NotificationType.BOOKING_REJECTED: NotificationCategory.REQUESTS,
     NotificationType.BOOKING_CANCELLED_BY_PLAYER: NotificationCategory.REQUESTS,
+    NotificationType.BOOKING_CANCELLED_BY_SYSTEM: NotificationCategory.REQUESTS,
     NotificationType.BOOKING_REMOVED_BY_ORGANIZER: NotificationCategory.REQUESTS,
     NotificationType.WAITLIST_PROMOTED: NotificationCategory.REQUESTS,
     NotificationType.EVENT_APPROVED: NotificationCategory.REQUESTS,

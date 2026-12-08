@@ -37,6 +37,15 @@ class PushDeviceRepository:
             )
         )
 
+    async def delete_all_for_user(self, user_id: uuid.UUID) -> int:
+        result = await self.session.execute(
+            delete(PushDevice)
+            .where(PushDevice.user_id == user_id)
+            .returning(PushDevice.id)
+            .execution_options(synchronize_session=False)
+        )
+        return len(result.all())
+
     async def delete_tokens(self, tokens: Collection[str]) -> None:
         if not tokens:
             return

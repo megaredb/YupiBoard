@@ -548,7 +548,31 @@ class BookingService:
     async def close_open_requests(self, now: datetime) -> int:
         """Booking decisions close at the start time, so requests and waitlist places
         still open then can never turn into a seat."""
-        return await self.booking_repo.close_open_requests_of_started_events(now)
+        closed = await self.booking_repo.close_open_requests_of_started_events(now)
+        if isinstance(closed, int):
+            return closed
+        if closed and self.notification_service is not None:
+            await self.notification_service.notify_many(
+                [
+                    NotificationCreate(
+                        user_id=row.user_id,
+                        notification_type=NotificationType.BOOKING_CANCELLED_BY_SYSTEM,
+                        title="Booking Closed",
+                        message=(
+                            f"Your open booking for {row.event_title} was closed "
+                            "because the event has started."
+                        ),
+                        metadata_payload={
+                            "event_id": str(row.event_id),
+                            "booking_id": str(row.booking_id),
+                        },
+                        dedup_key=f"BOOKING_CANCELLED_BY_SYSTEM:{row.booking_id}",
+                        push_copy=PushCopy(params={"event": row.event_title}),
+                    )
+                    for row in closed
+                ]
+            )
+        return len(closed)
 
     async def list_confirmed_participants(
         self, event_id: uuid.UUID, viewer: User

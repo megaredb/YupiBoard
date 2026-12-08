@@ -30,6 +30,11 @@ class NotificationCreate(BaseModel):
     title: str = Field(min_length=1, max_length=150)
     message: str = Field(min_length=1)
     metadata_payload: dict[str, Any] | None = None
+    dedup_key: str | None = Field(
+        default=None,
+        max_length=200,
+        description="Idempotency key preventing duplicate notifications and pushes",
+    )
     push_copy: PushCopy | None = Field(
         default=None,
         description="Localizable push text; without it the push repeats title/message",
@@ -68,9 +73,12 @@ class NotificationFilterParams(BaseModel):
     category: NotificationCategory | None = Field(
         default=None, description="Tab filter; omit for all notifications"
     )
+    notification_type: NotificationType | None = Field(
+        default=None, description="Exact notification type filter"
+    )
     is_read: bool | None = None
     page: int = Field(default=1, ge=1)
-    limit: int = Field(default=10, ge=1, le=100)
+    limit: int = Field(default=20, ge=1, le=100)
 
     model_config = ConfigDict(extra="forbid")
 

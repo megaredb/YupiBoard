@@ -30,6 +30,9 @@
       "title": "Booking Cancelled",
       "message": "A player cancelled their booking for {{event}}."
     },
+    "BOOKING_CANCELLED_BY_SYSTEM": {
+      "title": "Booking Closed"
+    },
     "BOOKING_REMOVED_BY_ORGANIZER": {
       "title": "Removed from Event",
       "message": "The organizer has removed your confirmed seat for {{event}}."
@@ -65,6 +68,15 @@
     },
     "ATTENDANCE_MARKED": {
       "title": "Attendance Confirmed"
+    },
+    "PROMOTION_ACTIVATED": {
+      "title": "Event Promoted"
+    },
+    "PROMOTION_FAILED": {
+      "title": "Promotion Payment Failed"
+    },
+    "PROMOTION_REFUNDED": {
+      "title": "Promotion Refunded"
     }
   }
 }

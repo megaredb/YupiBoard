@@ -116,7 +116,12 @@ def test_create_schema_rejects_too_long_title() -> None:
 
 def test_filter_params_defaults_and_limits() -> None:
     params = NotificationFilterParams()
-    assert (params.page, params.limit, params.category) == (1, 10, None)
+    assert (params.page, params.limit, params.category, params.notification_type) == (
+        1,
+        20,
+        None,
+        None,
+    )
     with pytest.raises(ValidationError):
         NotificationFilterParams(limit=101)
 
