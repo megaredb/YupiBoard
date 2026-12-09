@@ -12,6 +12,7 @@ import { EventRejectionNotice } from "@/features/events/components/event-details
 import { EventSummary } from "@/features/events/components/event-details/event-summary";
 import { MobileBookingBar } from "@/features/events/components/event-details/mobile-booking-bar";
 import { OrganizerCard } from "@/features/events/components/event-details/organizer-card";
+import { PromotionReturnDialog } from "@/features/events/components/event-details/promotion-return-dialog";
 import { ReportEventButton } from "@/features/events/components/event-details/report-event-button";
 import { MobileTopBar } from "@/features/events/components/mobile-top-bar";
 import { useBookingAction } from "@/features/events/hooks/use-booking-action";
@@ -138,6 +139,7 @@ export function EventDetailsPage() {
           completeEvent={completeEvent}
         />
       )}
+      <PromotionReturnDialog />
       {isDisqualified && <DisqualificationModal reason={event.user_booking_rejection_reason} />}
     </>
   );

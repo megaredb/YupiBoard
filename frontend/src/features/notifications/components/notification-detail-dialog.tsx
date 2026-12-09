@@ -2,8 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { Dices } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { EventRead, NotificationRead } from "@/shared/api/generated/model";
-import { formatCardDate } from "@/shared/lib/format/format-date";
+import { formatLongDate, formatTime } from "@/shared/lib/format/format-date";
 import { formatDecimal } from "@/shared/lib/format/format-number";
+import { Badge } from "@/shared/ui/badge";
 import { buttonVariants } from "@/shared/ui/button-variants";
 import { Dialog } from "@/shared/ui/dialog";
 import { useNotificationEvent } from "@/features/notifications/hooks/use-notifications";
@@ -26,9 +27,9 @@ function NotificationEventPreview({ event }: { event: EventRead }) {
         </div>
       )}
       <div className="min-w-0 space-y-0.5">
-        <p className="truncate text-sm font-semibold text-foreground">{event.title}</p>
+        <p className="truncate text-base font-medium text-foreground">{event.title}</p>
         <p className="truncate text-xs text-muted-foreground">
-          {formatCardDate(event.start_datetime)}
+          {`${formatLongDate(event.start_datetime)} · ${formatTime(event.start_datetime)}`}
         </p>
         <p className="truncate text-xs text-muted-foreground">
           {event.location_name ?? event.address}
@@ -53,8 +54,10 @@ export function NotificationDetailDialog({ notification, onClose }: Notification
   return (
     <Dialog open onOpenChange={handleOpenChange}>
       <Dialog.Content closeLabel={t("common.close")}>
-        <Dialog.Header>
-          <Dialog.Title className="pr-8">{title}</Dialog.Title>
+        <Dialog.Header className="items-start pr-8">
+          <Badge variant="success" className="px-3 py-1.5 text-xs font-semibold">
+            <Dialog.Title render={<span />}>{title}</Dialog.Title>
+          </Badge>
         </Dialog.Header>
         {event && <NotificationEventPreview event={event} />}
         <Dialog.Description className="leading-relaxed text-foreground/85">

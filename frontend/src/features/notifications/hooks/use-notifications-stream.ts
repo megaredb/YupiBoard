@@ -1,25 +1,12 @@
 import { useEffect } from "react";
-import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import {
-  getGetNotificationCountsApiV1NotificationsCountsGetQueryKey,
-  getGetUnreadCountApiV1NotificationsUnreadCountGetQueryKey,
-  getListNotificationsApiV1NotificationsGetQueryKey,
-  streamNotificationsApiV1NotificationsStreamGet,
-} from "@/shared/api/generated/endpoints/notifications/notifications";
+import { useQueryClient } from "@tanstack/react-query";
+import { streamNotificationsApiV1NotificationsStreamGet } from "@/shared/api/generated/endpoints/notifications/notifications";
 import { connectSseStream, SSE_REQUEST_OPTIONS } from "@/shared/api/sse";
 import { invalidateEventQueries } from "@/features/events";
+import { invalidateNotificationQueries } from "@/features/notifications/api/invalidate-notification-queries";
 import { readStreamedEventId } from "@/features/notifications/lib/read-streamed-event-id";
 
 const NOTIFICATION_CREATED = "notification.created";
-
-async function invalidateNotificationQueries(queryClient: QueryClient): Promise<void> {
-  const queryKeys = [
-    getListNotificationsApiV1NotificationsGetQueryKey(),
-    getGetUnreadCountApiV1NotificationsUnreadCountGetQueryKey(),
-    getGetNotificationCountsApiV1NotificationsCountsGetQueryKey(),
-  ];
-  await Promise.all(queryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
-}
 
 /** Keeps the signed-in user's notifications, and the events they mention, live. */
 export function useNotificationsStream(): void {

@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Bell } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { NotificationRead } from "@/shared/api/generated/model";
-import { Button } from "@/shared/ui/button";
+import { buttonVariants } from "@/shared/ui/button-variants";
 import { Popover } from "@/shared/ui/popover";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { NotificationDetailDialog } from "@/features/notifications/components/notification-detail-dialog";
@@ -32,22 +33,18 @@ export function NotificationBell() {
   const { t } = useTranslation();
   useNotificationsStream();
   const [isOpen, setOpen] = useState(false);
-  const [isExpanded, setExpanded] = useState(false);
   const [selected, setSelected] = useState<NotificationRead | null>(null);
   const unread = useUnreadNotificationsCount();
   const badgeLabel = unread > 9 ? "9+" : String(unread);
-  const { list } = useNotificationsList(isOpen, isExpanded);
-  const { markAsRead, markAllAsRead } = useNotificationActions();
+  const list = useNotificationsList(isOpen);
+  const { markAsRead } = useNotificationActions();
 
   const handleSelect = (item: NotificationRead) => {
     if (!item.is_read) markAsRead(item.id);
     setOpen(false);
     setSelected({ ...item, is_read: true });
   };
-  const handleHeaderAction = () => {
-    setExpanded((prev) => !prev);
-    if (unread > 0) markAllAsRead();
-  };
+  const handleViewAll = () => setOpen(false);
 
   return (
     <>
@@ -68,9 +65,13 @@ export function NotificationBell() {
             <span className="text-sm font-semibold text-foreground">
               {t("notifications.title")}
             </span>
-            <Button variant="link" size="xs" className="px-0" onClick={handleHeaderAction}>
-              {isExpanded ? t("notifications.showLess") : t("notifications.viewAll")}
-            </Button>
+            <Link
+              to="/notifications"
+              onClick={handleViewAll}
+              className={buttonVariants({ variant: "link", size: "xs", className: "px-0" })}
+            >
+              {t("notifications.viewAll")}
+            </Link>
           </div>
           {list.status === "pending" && (
             <div className="space-y-3 p-4">

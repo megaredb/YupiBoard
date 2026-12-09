@@ -115,7 +115,9 @@
     "eventsHosted_one": "Провів {{count}} подію",
     "eventsHosted_few": "Провів {{count}} події",
     "eventsHosted_many": "Провів {{count}} подій",
-    "eventsHosted_other": "Провів {{count}} подій"
+    "eventsHosted_other": "Провів {{count}} подій",
+    "shareUnavailable": "Цією подією не можна поділитися",
+    "shareMessage": "Приєднуйтесь до «{{title}}» на YupiBoard!"
   },
   "booking": {
     "title": "Ваше місце за столом",
