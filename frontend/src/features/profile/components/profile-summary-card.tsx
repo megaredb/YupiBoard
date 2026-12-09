@@ -14,6 +14,8 @@ interface ProfileSummaryCardProps {
   name: string;
   avatar: ReactNode;
   showCity?: boolean;
+  /** Shown under the name, e.g. the follow control on someone else's profile. */
+  action?: ReactNode;
 }
 
 function PublicProfileMiddleColumn({ user }: { user: UserPublicRead }) {
@@ -37,6 +39,7 @@ export function ProfileSummaryCard({
   name,
   avatar,
   showCity = false,
+  action,
 }: ProfileSummaryCardProps) {
   const { t } = useTranslation();
   const cityLabel = useCityLabel(user.city);
@@ -74,6 +77,7 @@ export function ProfileSummaryCard({
                   {t("profile.memberSince", { date: memberSince })}
                 </p>
               )}
+              {action && <div className="pt-2 empty:hidden">{action}</div>}
             </div>
           </div>
 

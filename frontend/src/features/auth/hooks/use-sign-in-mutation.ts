@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { isAccountBannedError } from "@/shared/api/errors";
 import type { TokenResponse, UserRead } from "@/shared/api/generated/model";
 import { AccountBannedError, startSession } from "@/features/auth/api/session-lifecycle";
+import { getHomePath } from "@/features/auth/lib/home-path";
 import { isProfileComplete } from "@/features/auth/lib/is-profile-complete";
 import { toSafeRedirect } from "@/features/auth/lib/safe-redirect";
 
@@ -22,7 +23,7 @@ export function useSignInMutation<TVariables>(
     onSuccess: (user) => {
       if (!isProfileComplete(user)) return navigate({ to: "/profile/complete" });
       const target = toSafeRedirect(redirectTo);
-      return target ? navigate({ href: target }) : navigate({ to: "/events" });
+      return target ? navigate({ href: target }) : navigate({ to: getHomePath(user) });
     },
     onError: (error) => {
       if (isBannedSignInError(error)) {

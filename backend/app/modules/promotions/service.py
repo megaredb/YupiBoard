@@ -47,7 +47,6 @@ SESSION_FAILED_EVENTS = frozenset(
 SETTLED_STATUSES = frozenset({PromotionStatus.SUCCESS, PromotionStatus.REFUNDED})
 
 NOT_VERIFIED_MESSAGE = "Only verified events can be promoted"
-INVALID_DATE_MESSAGE = "Please select a valid date"
 PROVIDER_UNAVAILABLE_MESSAGE = "Payment provider is unavailable, try again later"
 
 
@@ -75,7 +74,7 @@ def _matches(
 ) -> bool:
     return (
         pending.checkout_url is not None
-        and pending.promoted_until == quote.promoted_until
+        and pending.days == quote.days
         and pending.amount == quote.amount
         and pending.checkout_expires_at is not None
         and pending.checkout_expires_at > now + CHECKOUT_REUSE_MARGIN
@@ -115,19 +114,17 @@ class PromotionService:
 
     # Organizer side
 
-    async def quote(
-        self, event_id: uuid.UUID, user: User, promoted_until: datetime
-    ) -> PromotionQuote:
+    async def quote(self, event_id: uuid.UUID, user: User, days: int) -> PromotionQuote:
         event = await self.event_repo.get_by_id(event_id)
-        return self._quote_check(event, user, promoted_until, datetime.now(UTC))
+        return self._quote_check(event, user, days, datetime.now(UTC))
 
     async def start_checkout(
-        self, event_id: uuid.UUID, user: User, promoted_until: datetime
+        self, event_id: uuid.UUID, user: User, days: int
     ) -> PromotionTransaction:
         # The event row lock serialises concurrent checkouts of the same event.
         event = await self.event_repo.lock_event(event_id)
         now = datetime.now(UTC)
-        quote = self._quote_check(event, user, promoted_until, now)
+        quote = self._quote_check(event, user, days, now)
 
         pending = await self.promotion_repo.lock_pending_for_event(event_id)
         if pending is not None:
@@ -252,7 +249,7 @@ class PromotionService:
         self,
         event: Event | None,
         user: User,
-        promoted_until: datetime,
+        days: int,
         now: datetime,
     ) -> PromotionQuote:
         if event is None or event.is_deleted:
@@ -263,16 +260,16 @@ class PromotionService:
             raise BadRequestException(NOT_VERIFIED_MESSAGE)
         if event.start_datetime <= now:
             raise BadRequestException("Started or finished events cannot be promoted")
-        if promoted_until <= now or promoted_until > event.start_datetime:
-            raise BadRequestException(INVALID_DATE_MESSAGE)
 
         current_end = event.promoted_to_datetime
         promoted_from = current_end if current_end and current_end > now else now
-        if promoted_until <= promoted_from:
+        if promoted_from >= event.start_datetime:
             raise ConflictException(
-                f"Event is already promoted until {_format_date(promoted_from)}; "
-                "choose a later date to extend the promotion"
+                "Event is already promoted until it starts; "
+                "the promotion cannot be extended"
             )
+        # A promotion never outlasts the start of the event; the last day may be shorter.
+        promoted_until = min(promoted_from + days * ONE_DAY, event.start_datetime)
         days = paid_days(promoted_from, promoted_until)
         price_per_day = settings.PROMOTION_PRICE_PER_DAY
         return PromotionQuote(

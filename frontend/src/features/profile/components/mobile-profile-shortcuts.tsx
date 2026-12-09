@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
+  BellRing,
   Check,
   ChevronRight,
   Globe,
@@ -59,6 +60,11 @@ export function MobileProfileShortcuts({
         <Link to="/favorites" className={ROW_CLASS}>
           <Heart aria-hidden />
           <RowLabel>{t("shell.nav.favorites")}</RowLabel>
+          {chevron}
+        </Link>
+        <Link to="/subscriptions" className={ROW_CLASS}>
+          <BellRing aria-hidden />
+          <RowLabel>{t("shell.userMenu.subscriptions")}</RowLabel>
           {chevron}
         </Link>
         <Link to="/users/$userId" params={{ userId }} className={ROW_CLASS}>

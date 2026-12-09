@@ -1,6 +1,7 @@
 {
   "free": "Безкоштовно",
   "promoted": "Рекомендовано",
+  "promotedUntil": "Рекомендовано до {{date}}",
   "card": {
     "participants": "{{current}} з {{max}} учасників",
     "placeWithDistance": "{{place}} · {{km}} км",

@@ -3,10 +3,8 @@ import {
   getQuotePromotionApiV1PromotionsEventsEventIdQuoteGetQueryOptions,
 } from "@/shared/api/generated/endpoints/promotions/promotions";
 
-export function promotionQuoteQueryOptions(eventId: string, promotedUntil: string) {
-  return getQuotePromotionApiV1PromotionsEventsEventIdQuoteGetQueryOptions(eventId, {
-    promoted_until: promotedUntil,
-  });
+export function promotionQuoteQueryOptions(eventId: string, days: number) {
+  return getQuotePromotionApiV1PromotionsEventsEventIdQuoteGetQueryOptions(eventId, { days });
 }
 
 const PAYMENT_POLL_INTERVAL_MS = 2_000;

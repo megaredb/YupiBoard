@@ -6,7 +6,7 @@ import { goToExternalPage } from "@/shared/platform/external-link";
 
 interface StartPromotion {
   isPending: boolean;
-  start: (promotedUntil: Date) => void;
+  start: (days: number) => void;
 }
 
 /** Creates the payment and sends the organizer to the provider's secure checkout page. */
@@ -25,7 +25,6 @@ export function useStartPromotion(eventId: string): StartPromotion {
 
   return {
     isPending: mutation.isPending,
-    start: (promotedUntil) =>
-      mutation.mutate({ eventId, data: { promoted_until: promotedUntil.toISOString() } }),
+    start: (days) => mutation.mutate({ eventId, data: { days } }),
   };
 }

@@ -262,6 +262,8 @@ class EventRead(BaseModel):
     rejection_reason: str | None = None
     is_verified: bool
     is_promoted: bool
+    # End of the running promotion; shown to the organizer and admins only.
+    promoted_until: datetime | None = None
     is_favorite: bool = False
     user_booking_status: BookingStatus | None = None
     user_booking_rejection_reason: str | None = None

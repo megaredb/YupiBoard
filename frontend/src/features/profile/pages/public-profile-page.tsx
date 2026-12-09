@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import type { UserPublicRead } from "@/shared/api/generated/model";
 import { cn } from "@/shared/lib/cn";
 import { EventList, EventPagination, useHostedEvents, useJoinedEvents } from "@/features/events";
 import { ProfileBanner } from "@/features/profile/components/profile-banner";
@@ -61,6 +62,18 @@ function PublicEventsTabBar({
   );
 }
 
+function PublicProfileCard({ user, name }: { user: UserPublicRead; name: string }) {
+  return (
+    <ProfileSummaryCard
+      user={user}
+      name={name}
+      showCity
+      avatar={<UserAvatar name={name} avatarUrl={user.avatar_url} className="size-16 sm:size-20" />}
+      action={<SubscribeButton organizerId={user.id} isFollowing={Boolean(user.is_following)} />}
+    />
+  );
+}
+
 export function PublicProfilePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -85,15 +98,7 @@ export function PublicProfilePage() {
     <div className="space-y-8 pb-12">
       <ProfileBanner imageUrl={user.banner_url} />
       <div className="mx-auto -mt-20 max-w-5xl space-y-8 px-4 sm:px-6">
-        <ProfileSummaryCard
-          user={user}
-          name={name}
-          showCity
-          avatar={
-            <UserAvatar name={name} avatarUrl={user.avatar_url} className="size-16 sm:size-20" />
-          }
-        />
-        <SubscribeButton organizerId={user.id} isFollowing={Boolean(user.is_following)} />
+        <PublicProfileCard user={user} name={name} />
         <section className="space-y-6">
           <PublicEventsTabBar
             activeTab={activeTab}

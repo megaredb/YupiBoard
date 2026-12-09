@@ -12,6 +12,7 @@ export {
 } from "@/features/auth/api/route-guards";
 export { endSession } from "@/features/auth/api/session-lifecycle";
 export { verifyEmailToken } from "@/features/auth/api/verify-email";
+export { getHomePath } from "@/features/auth/lib/home-path";
 export { SignedInOutlet } from "@/features/auth/components/signed-in-outlet";
 export { useCurrentUser } from "@/features/auth/hooks/use-current-user";
 export { useSignedInUser } from "@/features/auth/hooks/use-signed-in-user";

@@ -2,13 +2,13 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Query, Request, status
-from pydantic import AwareDatetime
 
 from app.core.schemas import MessageResponse
 from app.modules.auth.dependencies import get_current_verified_user
 from app.modules.promotions.dependencies import get_promotion_service
 from app.modules.promotions.schemas import (
     PromotionCheckoutRequest,
+    PromotionDays,
     PromotionQuote,
     PromotionTransactionRead,
 )
@@ -36,15 +36,15 @@ async def stripe_webhook(
 @router.get(
     "/events/{event_id}/quote",
     response_model=PromotionQuote,
-    summary="Price of promoting an event until the chosen date",
+    summary="Price of promoting an event for the chosen number of days",
 )
 async def quote_promotion(
     event_id: uuid.UUID,
-    promoted_until: Annotated[AwareDatetime, Query()],
+    days: Annotated[PromotionDays, Query()],
     current_user: Annotated[User, Depends(get_current_verified_user)],
     promotion_service: Annotated[PromotionService, Depends(get_promotion_service)],
 ) -> PromotionQuote:
-    return await promotion_service.quote(event_id, current_user, promoted_until)
+    return await promotion_service.quote(event_id, current_user, days)
 
 
 @router.post(
@@ -60,7 +60,7 @@ async def start_promotion_checkout(
     promotion_service: Annotated[PromotionService, Depends(get_promotion_service)],
 ) -> PromotionTransactionRead:
     transaction = await promotion_service.start_checkout(
-        event_id, current_user, data.promoted_until
+        event_id, current_user, data.days
     )
     return PromotionTransactionRead.model_validate(transaction)
 

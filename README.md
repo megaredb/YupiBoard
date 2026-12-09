@@ -130,8 +130,6 @@ pnpm be scheduler
 pnpm stripe:listen
 ```
 
-On Windows, if `pnpm be dev` fails with `UnicodeEncodeError` (the FastAPI CLI prints emoji), set `PYTHONIOENCODING=utf-8` in your shell or use Windows Terminal.
-
 The application is now accessible via secure local endpoints:
 
 - **Web**: [https://yupiboard.localhost](https://yupiboard.localhost)
@@ -172,7 +170,7 @@ Plain `pnpm fe` or `pnpm be` lists the available scripts.
 
 | Command             | Description                                          |
 | ------------------- | ---------------------------------------------------- |
-| `pnpm be dev`       | Start FastAPI server via `uv run fastapi dev`        |
+| `pnpm be dev`       | Start FastAPI server on port 8080 with auto-reload   |
 | `pnpm be sync`      | `uv sync`                                            |
 | `pnpm be migrate`   | Apply Alembic migrations                             |
 | `pnpm be lint`      | `ruff check` and `ty check`                          |

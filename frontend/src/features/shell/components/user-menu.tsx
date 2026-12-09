@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Flag, Globe, LogOut, ShieldCheck, User as UserIcon } from "lucide-react";
+import { BellRing, Flag, Globe, LogOut, ShieldCheck, User as UserIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { UserRead } from "@/shared/api/generated/model";
 import { DropdownMenu } from "@/shared/ui/dropdown-menu";
@@ -34,6 +34,10 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         <DropdownMenu.Item render={<Link to="/users/$userId" params={{ userId: user.id }} />}>
           <Globe aria-hidden />
           {t("shell.userMenu.publicProfile")}
+        </DropdownMenu.Item>
+        <DropdownMenu.Item render={<Link to="/subscriptions" />}>
+          <BellRing aria-hidden />
+          {t("shell.userMenu.subscriptions")}
         </DropdownMenu.Item>
         {user.is_superuser && (
           <>

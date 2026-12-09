@@ -71,6 +71,20 @@
     "unsubscribedToast": "Ви відписалися",
     "subscriptionFailed": "Не вдалося оновити підписку. Спробуйте ще раз."
   },
+  "subscriptions": {
+    "title": "Підписки",
+    "description": "Організатори, на яких ви підписані. Ви отримаєте сповіщення, коли вони опублікують нову подію.",
+    "since": "Підписка з {{date}}",
+    "rating_one": "{{rating}} ({{count}} відгук)",
+    "rating_few": "{{rating}} ({{count}} відгуки)",
+    "rating_many": "{{rating}} ({{count}} відгуків)",
+    "rating_other": "{{rating}} ({{count}} відгуку)",
+    "noRating": "Ще немає рейтингу організатора",
+    "emptyTitle": "Ви ще ні на кого не підписані",
+    "emptyDescription": "Відкрийте профіль організатора й натисніть «Підписатися на оновлення», щоб дізнаватися про його нові події.",
+    "browseEvents": "Переглянути події",
+    "pageSummary": "Показано {{from}}–{{to}} з {{total}} організаторів"
+  },
   "shortcutsLabel": "Швидкі дії",
   "uploadPhoto": "Завантажити фото",
   "changeBanner": "Змінити обкладинку",

@@ -1,14 +1,19 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from typing import Annotated
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.modules.promotions.models import PromotionStatus
 
+MAX_PROMOTION_DAYS = 365
+
+PromotionDays = Annotated[int, Field(ge=1, le=MAX_PROMOTION_DAYS)]
+
 
 class PromotionCheckoutRequest(BaseModel):
-    promoted_until: AwareDatetime
+    days: PromotionDays
 
 
 class PromotionQuote(BaseModel):

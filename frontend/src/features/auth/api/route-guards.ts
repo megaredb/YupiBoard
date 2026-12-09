@@ -1,6 +1,7 @@
 import { redirect } from "@tanstack/react-router";
 import type { RouterContext } from "@/shared/config/router-context";
 import { ensureCurrentUser, getCachedCurrentUser } from "@/features/auth/api/current-user-query";
+import { getHomePath } from "@/features/auth/lib/home-path";
 import { isProfileComplete } from "@/features/auth/lib/is-profile-complete";
 import { toSafeRedirect } from "@/features/auth/lib/safe-redirect";
 import type { AuthRedirectSearch } from "@/features/auth/schemas/auth-redirect-search.schema";
@@ -57,5 +58,5 @@ export async function redirectSignedInUser({
   if (!user) return;
   if (!isProfileComplete(user)) throw redirect({ to: "/profile/complete" });
   const target = toSafeRedirect(search.redirect);
-  throw target ? redirect({ href: target }) : redirect({ to: "/events" });
+  throw target ? redirect({ href: target }) : redirect({ to: getHomePath(user) });
 }
