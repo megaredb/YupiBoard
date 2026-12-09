@@ -36,6 +36,8 @@ export function usePromotionOutcome(
   });
 
   if (returned === "cancelled") return { status: "abandoned" };
+  // A failed refetch keeps the last answer: a known result must not turn into "unknown".
+  if (query.data) return fromTransaction(query.data);
   if (!transactionId || query.isError) return { status: "unknown" };
-  return query.data ? fromTransaction(query.data) : { status: "confirming" };
+  return { status: "confirming" };
 }

@@ -10,9 +10,12 @@ class AppException(HTTPException):
         detail: str = "An error occurred",
         headers: dict[str, str] | None = None,
         extra: dict[str, Any] | None = None,
+        code: str | None = None,
     ) -> None:
         super().__init__(status_code=status_code, detail=detail, headers=headers)
         self.extra = extra or {}
+        # Machine-readable reason clients branch on; `detail` is for humans only.
+        self.code = code
 
 
 class NotFoundException(AppException):
@@ -40,8 +43,20 @@ class UnauthorizedException(AppException):
 
 
 class ForbiddenException(AppException):
-    def __init__(self, detail: str = "Not enough permissions") -> None:
-        super().__init__(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
+    def __init__(
+        self, detail: str = "Not enough permissions", code: str | None = None
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN, detail=detail, code=code
+        )
+
+
+ACCOUNT_BANNED_CODE = "account_banned"
+
+
+class AccountBannedException(ForbiddenException):
+    def __init__(self, detail: str = "Account is banned") -> None:
+        super().__init__(detail=detail, code=ACCOUNT_BANNED_CODE)
 
 
 class ConflictException(AppException):

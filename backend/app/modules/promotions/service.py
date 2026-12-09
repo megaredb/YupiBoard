@@ -342,6 +342,10 @@ class PromotionService:
             "Event Promoted",
             f"Event {event.title} is promoted until {formatted_until}.",
             push_copy=PushCopy(params={"event": event.title, "until": formatted_until}),
+            extra_metadata={
+                "event_title": event.title,
+                "promoted_until": promoted_until.astimezone(UTC).isoformat(),
+            },
         )
         return transaction
 
@@ -377,6 +381,7 @@ class PromotionService:
             f"The event {title} can no longer be promoted, "
             "so the payment has been refunded.",
             push_copy=PushCopy(params={"event": title}),
+            extra_metadata={"event_title": event.title} if event is not None else None,
         )
         return transaction
 
@@ -407,6 +412,7 @@ class PromotionService:
         message: str,
         *,
         push_copy: PushCopy | None = None,
+        extra_metadata: dict[str, str] | None = None,
     ) -> None:
         if self.notification_service is None:
             return
@@ -419,6 +425,7 @@ class PromotionService:
                 metadata_payload={
                     "event_id": str(transaction.event_id),
                     "transaction_id": str(transaction.id),
+                    **(extra_metadata or {}),
                 },
                 push_copy=push_copy,
             )

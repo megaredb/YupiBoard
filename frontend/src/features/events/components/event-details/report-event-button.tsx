@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import type { EventRead } from "@/shared/api/generated/model";
 import { RejectionReasonDialog } from "@/shared/components/rejection-reason-dialog";
 import { cn } from "@/shared/lib/cn";
-import { canReportEvent, useReportEvent } from "@/features/events/hooks/use-report-event";
+import { useReportEvent } from "@/features/events/hooks/use-report-event";
+import { canReportEvent } from "@/features/events/lib/can-report-event";
 
 interface ReportEventButtonProps {
   event: EventRead;
@@ -25,6 +26,9 @@ export function ReportEventButton({
 
   if (!canReportEvent(event, isHost, isModerating)) return null;
 
+  const handleOpen = () => setIsOpen(true);
+  const handleClose = () => setIsOpen(false);
+
   const options = [
     { id: "inappropriateContent", label: t("events.report.reasons.inappropriateContent") },
     { id: "fakeOrSpam", label: t("events.report.reasons.fakeOrSpam") },
@@ -38,8 +42,8 @@ export function ReportEventButton({
       <button
         type="button"
         disabled={isPending}
-        onClick={() => setIsOpen(true)}
-        className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+        onClick={handleOpen}
+        className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
       >
         <Flag className="size-3.5" aria-hidden="true" />
         <span>{t("events.report.button")}</span>
@@ -57,7 +61,7 @@ export function ReportEventButton({
           }}
           options={options}
           onConfirm={report}
-          onClose={() => setIsOpen(false)}
+          onClose={handleClose}
         />
       )}
     </div>

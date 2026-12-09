@@ -1,108 +1,80 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { ComplaintRead, ComplaintStatus } from "@/shared/api/generated/model";
+import type { ComplaintQueueItem } from "@/shared/api/generated/model";
+import { SearchField } from "@/shared/components/search-field";
 import { PageContainer } from "@/shared/layout/page-container";
 import { PageHeader } from "@/shared/layout/page-header";
-import { Button } from "@/shared/ui/button";
-import { ConfirmViolationDialog } from "@/features/moderation/components/confirm-violation-dialog";
-import { ReportsFilterBar, ReportsTable } from "@/features/moderation/components/reports-table";
+import { ConfirmViolationDialog } from "@/features/moderation/components/reports-queue/confirm-violation-dialog";
+import { ReportsList } from "@/features/moderation/components/reports-queue/reports-list";
+import { ReportsPagination } from "@/features/moderation/components/reports-queue/reports-pagination";
+import { ReportsTabs } from "@/features/moderation/components/reports-queue/reports-tabs";
 import { useReportsQueue } from "@/features/moderation/hooks/use-reports-queue";
+import { useReportsSearch } from "@/features/moderation/hooks/use-reports-search";
 import { useResolveComplaint } from "@/features/moderation/hooks/use-resolve-complaint";
-import { getDisplayName } from "@/features/users";
-
-function ReportsPagination({
-  page,
-  totalPages,
-  onPageChange,
-}: {
-  page: number;
-  totalPages: number;
-  onPageChange: (next: number) => void;
-}) {
-  const { t } = useTranslation();
-  if (totalPages <= 1) return null;
-
-  return (
-    <div className="flex items-center justify-end gap-2">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={page <= 1}
-        onClick={() => onPageChange(Math.max(1, page - 1))}
-      >
-        {t("moderation.reports.previous")}
-      </Button>
-      <span className="px-2 text-xs text-muted-foreground">{`${page} / ${totalPages}`}</span>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={page >= totalPages}
-        onClick={() => onPageChange(Math.min(totalPages, page + 1))}
-      >
-        {t("moderation.reports.next")}
-      </Button>
-    </div>
-  );
-}
+import { MODERATION_QUERY_MAX_LENGTH } from "@/features/moderation/schemas/moderation-search.schema";
+import type { ReportTab } from "@/features/moderation/schemas/reports-search.schema";
 
 export function ReportsQueuePage() {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<ComplaintStatus>("Pending");
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [pendingConfirm, setPendingConfirm] = useState<ComplaintRead | null>(null);
-  const queue = useReportsQueue(activeTab, page, search);
+  const { search, applySearch, goToPage } = useReportsSearch();
+  const queue = useReportsQueue(search);
   const { resolve, isPending } = useResolveComplaint();
+  const [confirming, setConfirming] = useState<ComplaintQueueItem | null>(null);
 
-  const organizerUser = pendingConfirm ? queue.usersById.get(pendingConfirm.target_user_id) : null;
-  const confirmOrganizerName = organizerUser
-    ? getDisplayName(organizerUser)
-    : t("moderation.reports.unknownUser");
+  const handleTabChange = (tab: ReportTab) => applySearch({ tab });
+  const handleSearch = (q: string) => applySearch({ q: q || undefined });
+  const handleReject = (report: ComplaintQueueItem) => resolve(report.id, "Rejected");
+  const handleCloseConfirm = () => setConfirming(null);
+  const handleConfirmViolation = () => {
+    if (confirming) resolve(confirming.id, "Violation_Confirmed");
+    setConfirming(null);
+  };
 
   return (
     <PageContainer size="wide">
       <PageHeader
-        title={t("moderation.reports.heading", { count: queue.pendingTotal })}
+        title={t("moderation.reports.pageTitle")}
         description={t("moderation.reports.subtitle")}
       />
-
       <div className="mt-6 space-y-6">
-        <ReportsFilterBar
-          activeTab={activeTab}
-          pendingTotal={queue.pendingTotal}
-          search={search}
-          onSelectTab={(tab) => {
-            setActiveTab(tab);
-            setPage(1);
-          }}
-          onSearchChange={setSearch}
-        />
-
-        <ReportsTable
-          items={queue.items}
-          isLoading={queue.isLoading}
-          usersById={queue.usersById}
-          strikesByUser={queue.strikesByUser}
+        <div className="flex flex-col gap-3 desktop:flex-row desktop:items-center desktop:justify-between">
+          <ReportsTabs
+            value={search.tab}
+            pendingCount={queue.pendingCount}
+            onChange={handleTabChange}
+          />
+          <SearchField
+            key={search.q ?? ""}
+            label={t("moderation.reports.search.label")}
+            placeholder={t("moderation.reports.search.placeholder")}
+            submitLabel={t("moderation.reports.search.submit")}
+            maxLength={MODERATION_QUERY_MAX_LENGTH}
+            defaultValue={search.q ?? ""}
+            onSearch={handleSearch}
+            className="desktop:max-w-sm"
+          />
+        </div>
+        <ReportsList
+          state={queue.list}
+          isRefreshing={queue.isRefreshing}
           isResolving={isPending}
-          onSelectForConfirm={setPendingConfirm}
-          onReject={(id) => resolve(id, "Rejected")}
+          onConfirm={setConfirming}
+          onReject={handleReject}
         />
-
-        <ReportsPagination page={page} totalPages={queue.totalPages} onPageChange={setPage} />
+        <ReportsPagination
+          page={search.page}
+          total={queue.total}
+          totalPages={queue.totalPages}
+          onPageChange={goToPage}
+        />
       </div>
-
-      {pendingConfirm && (
+      {confirming && (
         <ConfirmViolationDialog
-          organizerName={confirmOrganizerName}
-          currentStrikes={queue.strikesByUser.get(pendingConfirm.target_user_id) ?? 0}
+          organizerName={confirming.target_user_name ?? t("moderation.reports.unknownUser")}
+          currentStrikes={confirming.target_strikes}
           isPending={isPending}
-          onClose={() => setPendingConfirm(null)}
-          onConfirm={() => {
-            resolve(pendingConfirm.id, "Violation_Confirmed");
-            setPendingConfirm(null);
-          }}
+          onConfirm={handleConfirmViolation}
+          onClose={handleCloseConfirm}
         />
       )}
     </PageContainer>

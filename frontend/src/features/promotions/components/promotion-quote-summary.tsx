@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { formatLongDate, formatShortDateTime } from "@/shared/lib/format/format-date";
+import { formatShortDateTime } from "@/shared/lib/format/format-date";
 import { formatPrice, parseDecimal } from "@/shared/lib/format/format-number";
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { QuoteState } from "@/features/promotions/hooks/use-promotion-quote";
@@ -38,7 +38,7 @@ export function PromotionQuoteSummary({ quote }: PromotionQuoteSummaryProps) {
         <dd className="text-right font-medium">
           {t("promotions.dialog.periodRange", {
             from: formatShortDateTime(from),
-            until: formatLongDate(until),
+            until: formatShortDateTime(until),
           })}
         </dd>
       </div>

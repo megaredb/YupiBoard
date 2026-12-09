@@ -15,7 +15,7 @@ export function BannedPage() {
   return (
     <div className="flex min-h-dvh items-center justify-center bg-background px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-border bg-card px-8 py-12 text-center shadow-sm">
-        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-red-500/15 text-red-600 dark:bg-red-500/20 dark:text-red-400">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-destructive/10 text-destructive dark:bg-destructive/20">
           <X className="size-6 stroke-[2.25]" aria-hidden="true" />
         </div>
 

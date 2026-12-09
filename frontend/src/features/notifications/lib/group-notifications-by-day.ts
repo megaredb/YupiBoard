@@ -1,6 +1,6 @@
 import type { NotificationRead } from "@/shared/api/generated/model";
 
-export type NotificationDayLabel = { kind: "today" } | { kind: "date"; iso: string };
+type NotificationDayLabel = { kind: "today" } | { kind: "date"; iso: string };
 
 export interface NotificationDayGroup {
   key: string;

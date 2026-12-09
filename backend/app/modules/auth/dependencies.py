@@ -6,6 +6,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.database import SessionDep
 from app.core.exceptions import (
+    AccountBannedException,
     ForbiddenException,
     NotFoundException,
     UnauthorizedException,
@@ -123,7 +124,7 @@ async def get_current_user(
         raise UnauthorizedException("User not found")
 
     if user.status == UserStatus.BANNED:
-        raise ForbiddenException("User account is banned")
+        raise AccountBannedException("User account is banned")
     if user.status != UserStatus.ACTIVE or user.is_deleted:
         raise UnauthorizedException("User account is deactivated")
     if payload.get("session_version", 0) != user.session_version:

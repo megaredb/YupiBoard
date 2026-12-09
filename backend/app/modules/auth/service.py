@@ -9,9 +9,9 @@ from google.oauth2 import id_token as google_id_token
 
 from app.core.config import settings
 from app.core.exceptions import (
+    AccountBannedException,
     BadRequestException,
     ConflictException,
-    ForbiddenException,
     NotFoundException,
     UnauthorizedException,
 )
@@ -131,7 +131,7 @@ class AuthService:
             raise UnauthorizedException("Invalid email or password")
 
         if user.status == UserStatus.BANNED:
-            raise ForbiddenException("Account is banned")
+            raise AccountBannedException()
 
         if user.status != UserStatus.ACTIVE or user.is_deleted:
             raise UnauthorizedException("Account is deactivated")
@@ -443,7 +443,7 @@ class AuthService:
                 )
 
         if user.status == UserStatus.BANNED:
-            raise ForbiddenException("Account is banned")
+            raise AccountBannedException()
 
         if user.status != UserStatus.ACTIVE or user.is_deleted:
             raise UnauthorizedException("Account is deactivated")

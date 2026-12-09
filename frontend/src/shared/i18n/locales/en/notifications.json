@@ -72,22 +72,28 @@
       "title": "Attendance Confirmed"
     },
     "PROMOTION_ACTIVATED": {
-      "title": "Event Promoted"
+      "title": "Event Promoted",
+      "message": "{{event}} is promoted until {{until}}."
     },
     "PROMOTION_FAILED": {
-      "title": "Promotion Payment Failed"
+      "title": "Promotion Payment Failed",
+      "message": "The payment did not go through, so the event was not promoted."
     },
     "PROMOTION_REFUNDED": {
-      "title": "Promotion Refunded"
+      "title": "Promotion Refunded",
+      "message": "{{event}} can no longer be promoted, so the payment has been refunded."
     },
     "USER_VIOLATION_RECORDED": {
-      "title": "Account Violation Recorded"
+      "title": "Account Violation Recorded",
+      "message": "A violation was recorded on your account: {{reason}}"
     },
     "ACCOUNT_TEMPORARILY_BANNED": {
-      "title": "Account Temporarily Banned"
+      "title": "Account Temporarily Banned",
+      "message": "Your account has been temporarily banned until {{until}}."
     },
     "ACCOUNT_UNBANNED": {
-      "title": "Account Ban Expired"
+      "title": "Account Ban Expired",
+      "message": "Your temporary account ban has expired. You can use the platform again."
     }
   },
   "page": {

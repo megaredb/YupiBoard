@@ -7,6 +7,7 @@
     "be": "pnpm --filter backend run",
     "dev:all": "node scripts/dev-all.mjs",
     "dev:all:android": "node scripts/dev-all.mjs --android",
+    "stripe:listen": "stripe listen --all-snapshot --forward-to localhost:8080/api/v1/promotions/webhook",
     "setup": "pnpm run setup:certs && pnpm install && pnpm be sync",
     "setup:certs": "node -e \"require('fs').mkdirSync('certs',{recursive:true})\" && cd certs && mkcert -install && mkcert \"yupiboard.localhost\" \"*.yupiboard.localhost\"",
     "docker:up": "docker compose -f compose.yml -f compose.dev.yml up -d",

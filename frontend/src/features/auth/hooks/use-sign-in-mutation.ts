@@ -1,13 +1,13 @@
 import { useMutation, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { isApiError } from "@/shared/api/errors";
+import { isAccountBannedError } from "@/shared/api/errors";
 import type { TokenResponse, UserRead } from "@/shared/api/generated/model";
 import { AccountBannedError, startSession } from "@/features/auth/api/session-lifecycle";
 import { isProfileComplete } from "@/features/auth/lib/is-profile-complete";
 import { toSafeRedirect } from "@/features/auth/lib/safe-redirect";
 
 function isBannedSignInError(error: unknown): boolean {
-  return error instanceof AccountBannedError || (isApiError(error) && error.status === 403);
+  return error instanceof AccountBannedError || isAccountBannedError(error);
 }
 
 export function useSignInMutation<TVariables>(

@@ -29,6 +29,8 @@ from app.modules.moderation.repository import (
     ComplaintRepository,
     UserViolationRepository,
 )
+from app.modules.notifications.enums import NotificationType
+from app.modules.notifications.models import Notification
 from app.modules.users.enums import UserStatus
 from app.modules.users.models import User
 from app.modules.users.repository import UserRepository
@@ -490,3 +492,89 @@ async def test_unban_does_not_restore_revoked_access_tokens(
     finally:
         await db_session.execute(delete(User).where(User.id.in_([target.id, admin.id])))
         await db_session.commit()
+
+
+@pytest.mark.asyncio
+async def test_complaint_queue_lists_names_strikes_and_searches(
+    async_client: AsyncClient,
+    create_mock_user,
+    db_session: AsyncSession,
+) -> None:
+    target, _ = await create_mock_user(first_name="Olena", last_name="Host")
+    author, author_token = await create_mock_user(
+        first_name="Petro", last_name="Player"
+    )
+    _, admin_token = await create_mock_user(is_superuser=True)
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+
+    events: list[Event] = []
+    for _ in range(2):
+        event = _event(target.id, end_datetime=datetime.now(UTC) - timedelta(hours=1))
+        db_session.add(event)
+        await db_session.flush()
+        await BookingRepository(db_session).create_booking(
+            event.id, author.id, status=BookingStatus.CONFIRMED
+        )
+        events.append(event)
+    await db_session.commit()
+
+    first = await _submit_complaint(async_client, author_token, events[0].id)
+    await _submit_complaint(async_client, author_token, events[1].id)
+    resolved = await async_client.post(
+        f"/api/v1/moderation/complaints/{first['id']}/resolve",
+        headers=admin_headers,
+        json={"status": ComplaintStatus.VIOLATION_CONFIRMED},
+    )
+    assert resolved.status_code == 200
+    notices = (
+        await db_session.scalars(
+            select(Notification).where(
+                Notification.user_id == target.id,
+                Notification.notification_type
+                == NotificationType.USER_VIOLATION_RECORDED,
+            )
+        )
+    ).all()
+    assert len(notices) == 1
+    assert notices[0].metadata_payload["reason"] == first["reason"]
+
+    response = await async_client.get(
+        "/api/v1/moderation/complaints",
+        headers=admin_headers,
+        params={"status": ComplaintStatus.PENDING, "target_user_id": str(target.id)},
+    )
+    assert response.status_code == 200
+    [item] = response.json()["items"]
+    assert item["author_name"] == "Petro Player"
+    assert item["target_user_name"] == "Olena Host"
+    assert item["target_strikes"] == 1
+
+    for query, expected in (("olena", 1), ("violated the rules", 1), ("nobody", 0)):
+        searched = await async_client.get(
+            "/api/v1/moderation/complaints",
+            headers=admin_headers,
+            params={"target_user_id": str(target.id), "q": query},
+        )
+        assert searched.status_code == 200
+        assert searched.json()["total"] == expected
+
+
+@pytest.mark.asyncio
+async def test_banned_user_requests_carry_account_banned_code(
+    async_client: AsyncClient,
+    create_mock_user,
+) -> None:
+    banned, token = await create_mock_user(status=UserStatus.BANNED)
+
+    response = await async_client.get(
+        "/api/v1/users/me", headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 403
+    assert response.json()["code"] == "account_banned"
+
+    login = await async_client.post(
+        "/api/v1/auth/login",
+        json={"email": banned.email, "password": "password123"},
+    )
+    assert login.status_code == 403
+    assert login.json()["code"] == "account_banned"

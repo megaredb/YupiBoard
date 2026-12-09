@@ -3,6 +3,9 @@ import { useTranslation } from "react-i18next";
 import { AlertDialog } from "@/shared/ui/alert-dialog";
 import { Button } from "@/shared/ui/button";
 
+/** Confirmed violations within 90 days that trigger the backend's automatic 30-day ban. */
+const AUTO_BAN_STRIKES = 3;
+
 interface ConfirmViolationDialogProps {
   organizerName: string;
   currentStrikes: number;
@@ -19,29 +22,33 @@ export function ConfirmViolationDialog({
   onClose,
 }: ConfirmViolationDialogProps) {
   const { t } = useTranslation();
-  const nextStrike = Math.min(currentStrikes + 1, 3);
-  const triggersBan = currentStrikes + 1 >= 3;
+  const nextStrike = Math.min(currentStrikes + 1, AUTO_BAN_STRIKES);
+  const triggersBan = currentStrikes + 1 >= AUTO_BAN_STRIKES;
+  const handleOpenChange = (isOpen: boolean) => {
+    if (!isOpen) onClose();
+  };
 
   return (
-    <AlertDialog open onOpenChange={(open) => !open && onClose()}>
+    <AlertDialog open onOpenChange={handleOpenChange}>
       <AlertDialog.Content className="max-w-lg gap-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-red-500/15 text-red-600 dark:bg-red-500/20 dark:text-red-400">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive dark:bg-destructive/20">
               <ShieldAlert aria-hidden className="size-5" />
             </span>
             <AlertDialog.Title>
               {t("moderation.reports.confirmDialog.title", { name: organizerName })}
             </AlertDialog.Title>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             aria-label={t("common.close")}
             onClick={onClose}
-            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="text-muted-foreground"
           >
-            <X aria-hidden className="size-4" />
-          </button>
+            <X aria-hidden />
+          </Button>
         </div>
 
         <div className="rounded-xl bg-muted/60 px-4 py-3 text-sm font-medium text-foreground">
@@ -50,27 +57,21 @@ export function ConfirmViolationDialog({
             : t("moderation.reports.confirmDialog.actionWarning", { strike: nextStrike })}
         </div>
 
-        <AlertDialog.Description className="rounded-xl border border-red-200 bg-red-50/70 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
+        <AlertDialog.Description className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           {triggersBan
             ? t("moderation.reports.confirmDialog.noteBan")
             : t("moderation.reports.confirmDialog.noteWarning")}
         </AlertDialog.Description>
 
         <div className="flex items-center justify-center gap-3 pt-2">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isPending}
-            onClick={onClose}
-            className="min-w-28 rounded-xl"
-          >
+          <Button variant="outline" disabled={isPending} onClick={onClose} className="min-w-28">
             {t("common.cancel")}
           </Button>
           <Button
-            type="button"
+            variant="destructive"
             disabled={isPending}
             onClick={onConfirm}
-            className="min-w-36 rounded-xl bg-red-500 text-white hover:bg-red-600"
+            className="min-w-36"
           >
             {t("moderation.reports.confirmDialog.confirm")}
           </Button>

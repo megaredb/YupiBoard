@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useStartPromotionCheckoutApiV1PromotionsEventsEventIdPost } from "@/shared/api/generated/endpoints/promotions/promotions";
 import { getApiErrorKey } from "@/shared/i18n/get-api-error-key";
 import { showToast } from "@/shared/lib/toast/toast-store";
-import { openExternalUrl } from "@/shared/platform/external-link";
+import { goToExternalPage } from "@/shared/platform/external-link";
 
 interface StartPromotion {
   isPending: boolean;
@@ -15,7 +15,7 @@ export function useStartPromotion(eventId: string): StartPromotion {
   const mutation = useStartPromotionCheckoutApiV1PromotionsEventsEventIdPost({
     mutation: {
       onSuccess: ({ checkout_url: checkoutUrl }) => {
-        if (checkoutUrl) openExternalUrl(checkoutUrl);
+        if (checkoutUrl) goToExternalPage(checkoutUrl);
         else showToast(t("promotions.dialog.checkoutFailed"), { tone: "error" });
       },
       onError: (error) =>

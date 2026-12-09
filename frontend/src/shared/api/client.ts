@@ -1,5 +1,6 @@
 import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
 import { z } from "zod";
+import { isAccountBannedError } from "@/shared/api/errors";
 
 export interface SessionTokens {
   accessToken: string;
@@ -47,12 +48,6 @@ export function onSessionExpired(listener: SessionExpiredListener): () => void {
 export function onAccountBanned(listener: SessionExpiredListener): () => void {
   accountBannedListeners.add(listener);
   return () => accountBannedListeners.delete(listener);
-}
-
-function isAccountBannedResponse(error: unknown): boolean {
-  if (!axios.isAxiosError(error) || error.response?.status !== 403) return false;
-  const data = error.response.data as { detail?: unknown } | undefined;
-  return typeof data?.detail === "string" && data.detail.toLowerCase().includes("banned");
 }
 
 function isAuthRejection(error: unknown): boolean {
@@ -122,7 +117,7 @@ async function notifyAccountBanned(): Promise<void> {
 
 function isActiveSessionBanError(error: unknown): boolean {
   return (
-    isAccountBannedResponse(error) &&
+    isAccountBannedError(error) &&
     axios.isAxiosError(error) &&
     !error.config?.url?.startsWith(AUTH_URL_PREFIX) &&
     Boolean(tokenStore?.getAccessToken())
@@ -130,7 +125,7 @@ function isActiveSessionBanError(error: unknown): boolean {
 }
 
 async function handleRefreshFailure(refreshError: unknown): Promise<void> {
-  if (isAccountBannedResponse(refreshError)) {
+  if (isAccountBannedError(refreshError)) {
     await notifyAccountBanned();
     return;
   }
