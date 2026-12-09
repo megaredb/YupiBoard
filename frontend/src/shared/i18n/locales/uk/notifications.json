@@ -62,7 +62,8 @@
       "message": "Подія «{{event}}» розпочнеться за 2 години о {{time}} ({{address}})."
     },
     "NEW_EVENT_FROM_FOLLOWED": {
-      "title": "Створено нову подію"
+      "title": "Створено нову подію",
+      "message": "{{host}} створив(ла) нову подію: «{{event}}»."
     },
     "REVIEW_REMINDER": {
       "title": "Оцініть ігровий вечір"

@@ -29,6 +29,7 @@ const TITLE_KEYS: Record<NotificationType, `notifications.types.${NotificationTy
 
 const REQUESTED_RE = /^(.+) requested a seat at (.+)\.$/;
 const APPROVED_RE = /^Great news! Host (.+) has approved your booking request\./;
+const NEW_EVENT_FROM_FOLLOWED_RE = /^(.+) created a new event: (.+)\.$/;
 
 type EventMessageKey =
   | "notifications.types.BOOKING_REJECTED.message"
@@ -82,6 +83,15 @@ function formatApprovedMessage(notification: NotificationRead, t: TFunction): st
   return host ? t("notifications.types.BOOKING_APPROVED.message", { host }) : null;
 }
 
+function formatNewEventFromFollowed(notification: NotificationRead, t: TFunction): string | null {
+  const match = NEW_EVENT_FROM_FOLLOWED_RE.exec(notification.message);
+  const host = readMetaString(notification.metadata_payload, "host_name") ?? match?.[1];
+  const event = readMetaString(notification.metadata_payload, "event_title") ?? match?.[2];
+  return host && event
+    ? t("notifications.types.NEW_EVENT_FROM_FOLLOWED.message", { host, event })
+    : null;
+}
+
 function formatEventMessage(notification: NotificationRead, t: TFunction): string | null {
   const rule = EVENT_MESSAGE_RULES[notification.notification_type];
   if (!rule) return null;
@@ -118,6 +128,9 @@ function getLocalizedMessage(notification: NotificationRead, t: TFunction): stri
   }
   if (notification.notification_type === "BOOKING_APPROVED") {
     return formatApprovedMessage(notification, t) ?? notification.message;
+  }
+  if (notification.notification_type === "NEW_EVENT_FROM_FOLLOWED") {
+    return formatNewEventFromFollowed(notification, t) ?? notification.message;
   }
   return formatEventMessage(notification, t) ?? notification.message;
 }

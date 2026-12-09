@@ -13,12 +13,14 @@
     "myBookings": "My bookings",
     "favorites": "Favorites",
     "profile": "Profile",
-    "moderation": "Moderation"
+    "moderation": "Moderation",
+    "reports": "Reports"
   },
   "userMenu": {
     "open": "Open user menu",
     "myProfile": "My profile",
     "moderation": "Moderation",
+    "reports": "Reports",
     "publicProfile": "Public profile",
     "logout": "Log out"
   },

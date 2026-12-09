@@ -13,6 +13,7 @@ import { EventSummary } from "@/features/events/components/event-details/event-s
 import { MobileBookingBar } from "@/features/events/components/event-details/mobile-booking-bar";
 import { OrganizerCard } from "@/features/events/components/event-details/organizer-card";
 import { PromotionReturnDialog } from "@/features/events/components/event-details/promotion-return-dialog";
+import { ReportEventButton } from "@/features/events/components/event-details/report-event-button";
 import { MobileTopBar } from "@/features/events/components/mobile-top-bar";
 import { useBookingAction } from "@/features/events/hooks/use-booking-action";
 import { useCancelEvent } from "@/features/events/hooks/use-cancel-event";
@@ -41,6 +42,35 @@ function EventBreadcrumbs({ title, isModerating }: { title: string; isModerating
       label={t("common.breadcrumbs")}
       items={[parent, { label: title }]}
     />
+  );
+}
+
+function EventDetailsSections({
+  event,
+  isHost,
+  isModerating,
+  organizer,
+  participantsViewer,
+}: {
+  event: ReturnType<typeof useEventDetails>;
+  isHost: boolean;
+  isModerating: boolean;
+  organizer: ReturnType<typeof useEventOrganizer>;
+  participantsViewer: ReturnType<typeof getParticipantsViewer>;
+}) {
+  return (
+    <div className="space-y-6 max-desktop:px-4">
+      {isHost && <EventRejectionNotice event={event} />}
+      <EventAbout description={event.description} />
+      {participantsViewer && <EventParticipantsSection event={event} viewer={participantsViewer} />}
+      {!isHost && <OrganizerCard organizer={organizer} />}
+      <ReportEventButton
+        event={event}
+        isHost={isHost}
+        isModerating={isModerating}
+        className="desktop:hidden"
+      />
+    </div>
   );
 }
 
@@ -83,14 +113,13 @@ export function EventDetailsPage() {
         <div className="space-y-6 desktop:grid desktop:grid-with-aside desktop:items-start desktop:gap-8 desktop:space-y-0">
           <div className="space-y-6">
             <EventSummary event={event} heroActions={renderActions("overlay")} />
-            <div className="space-y-6 max-desktop:px-4">
-              {isHost && <EventRejectionNotice event={event} />}
-              <EventAbout description={event.description} />
-              {participantsViewer && (
-                <EventParticipantsSection event={event} viewer={participantsViewer} />
-              )}
-              {!isHost && <OrganizerCard organizer={organizer} />}
-            </div>
+            <EventDetailsSections
+              event={event}
+              isHost={isHost}
+              isModerating={isModerating}
+              organizer={organizer}
+              participantsViewer={participantsViewer}
+            />
           </div>
           <EventDetailsAside
             event={event}

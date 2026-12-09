@@ -16,6 +16,7 @@ from app.core.exceptions import AppException
 from app.core.logging import configure_logging, correlation_id_var
 from app.core.media_url import extract_request_origin, request_origin_var
 from app.core.realtime import realtime_broker
+from app.core.taskiq import broker
 from app.modules.events.share import router as share_router
 from app.modules.router import api_router
 
@@ -26,8 +27,12 @@ http_logger = logging.getLogger("yupiboard.http")
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     # Startup actions
+    if not broker.is_worker_process:
+        await broker.startup()
     yield
-    # Shutdown actions: cleanly dispose database engine and realtime broker connections
+    # Shutdown actions: cleanly dispose broker, realtime broker, and database engine
+    if not broker.is_worker_process:
+        await broker.shutdown()
     await realtime_broker.close()
     await async_engine.dispose()
 

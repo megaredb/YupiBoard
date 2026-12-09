@@ -328,5 +328,27 @@
     "ongoing": "Happening now",
     "completed": "Completed",
     "cancelled": "Cancelled"
+  },
+  "report": {
+    "button": "Report this event",
+    "submitted": "Your report has been submitted for moderation review.",
+    "alreadyReported": "You have already reported this event.",
+    "notEligible": "You are not eligible to report this event.",
+    "failed": "Couldn't submit your report. Please try again.",
+    "dialog": {
+      "title": "Report \"{{title}}\"?",
+      "description": "Tell us what's wrong with \"{{title}}\". Our moderation team will review your report anonymously.",
+      "reasonsLabel": "Reason (required)",
+      "otherPlaceholder": "Add any extra details that might help us review this…",
+      "confirm": "Report Event"
+    },
+    "reasons": {
+      "inappropriateContent": "Inappropriate content",
+      "fakeOrSpam": "Fake or spam",
+      "inaccurateDetails": "Inaccurate details",
+      "missingDetails": "Missing details",
+      "guidelinesViolation": "Guidelines violation",
+      "other": "Other"
+    }
   }
 }

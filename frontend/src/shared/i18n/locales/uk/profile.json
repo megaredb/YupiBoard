@@ -64,7 +64,12 @@
     "noHostedEventsDescription": "Цей організатор ще не провів жодної події.",
     "noJoinedEvents": "Немає подій за участю гравця",
     "noJoinedEventsDescription": "Цей гравець ще не долучився до жодної події.",
-    "unnamedUser": "Гравець YupiBoard"
+    "unnamedUser": "Гравець YupiBoard",
+    "subscribeToUpdates": "Підписатися на оновлення",
+    "unsubscribe": "Відписатися",
+    "subscribedToast": "Ви підписалися",
+    "unsubscribedToast": "Ви відписалися",
+    "subscriptionFailed": "Не вдалося оновити підписку. Спробуйте ще раз."
   },
   "shortcutsLabel": "Швидкі дії",
   "uploadPhoto": "Завантажити фото",

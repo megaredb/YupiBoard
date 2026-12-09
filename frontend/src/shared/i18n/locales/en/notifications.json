@@ -62,7 +62,8 @@
       "message": "{{event}} starts in 2 hours at {{time}} ({{address}})."
     },
     "NEW_EVENT_FROM_FOLLOWED": {
-      "title": "New Event Created"
+      "title": "New Event Created",
+      "message": "{{host}} created a new event: {{event}}."
     },
     "REVIEW_REMINDER": {
       "title": "Rate Your Game Night"

@@ -35,11 +35,24 @@ let getLanguage: (() => string) | null = null;
 let interceptorIds: { request: number; response: number } | null = null;
 let refreshInFlight: Promise<void> | null = null;
 const sessionExpiredListeners = new Set<SessionExpiredListener>();
+const accountBannedListeners = new Set<SessionExpiredListener>();
 
 /** Fires when the server explicitly rejects the refresh token (401/403), never on network errors. */
 export function onSessionExpired(listener: SessionExpiredListener): () => void {
   sessionExpiredListeners.add(listener);
   return () => sessionExpiredListeners.delete(listener);
+}
+
+/** Fires when an active session is rejected with 403 because the user account was banned. */
+export function onAccountBanned(listener: SessionExpiredListener): () => void {
+  accountBannedListeners.add(listener);
+  return () => accountBannedListeners.delete(listener);
+}
+
+function isAccountBannedResponse(error: unknown): boolean {
+  if (!axios.isAxiosError(error) || error.response?.status !== 403) return false;
+  const data = error.response.data as { detail?: unknown } | undefined;
+  return typeof data?.detail === "string" && data.detail.toLowerCase().includes("banned");
 }
 
 function isAuthRejection(error: unknown): boolean {
@@ -102,7 +115,38 @@ function getRetriableConfig(error: unknown): RetriableConfig | null {
   return config;
 }
 
+async function notifyAccountBanned(): Promise<void> {
+  await tokenStore?.clear();
+  accountBannedListeners.forEach((listener) => listener());
+}
+
+function isActiveSessionBanError(error: unknown): boolean {
+  return (
+    isAccountBannedResponse(error) &&
+    axios.isAxiosError(error) &&
+    !error.config?.url?.startsWith(AUTH_URL_PREFIX) &&
+    Boolean(tokenStore?.getAccessToken())
+  );
+}
+
+async function handleRefreshFailure(refreshError: unknown): Promise<void> {
+  if (isAccountBannedResponse(refreshError)) {
+    await notifyAccountBanned();
+    return;
+  }
+  if (isAuthRejection(refreshError)) {
+    // Only an explicit rejection ends the session; offline or 5xx must not log the user out.
+    await tokenStore?.clear();
+    sessionExpiredListeners.forEach((listener) => listener());
+  }
+}
+
 async function retryAfterRefresh(error: unknown): Promise<unknown> {
+  if (isActiveSessionBanError(error)) {
+    await notifyAccountBanned();
+    throw error;
+  }
+
   const config = getRetriableConfig(error);
   if (!config) throw error;
 
@@ -110,11 +154,7 @@ async function retryAfterRefresh(error: unknown): Promise<unknown> {
   try {
     await refreshOnce();
   } catch (refreshError) {
-    // Only an explicit rejection ends the session; offline or 5xx must not log the user out.
-    if (isAuthRejection(refreshError)) {
-      await tokenStore?.clear();
-      sessionExpiredListeners.forEach((listener) => listener());
-    }
+    await handleRefreshFailure(refreshError);
     throw error;
   }
   return apiClient(config);
