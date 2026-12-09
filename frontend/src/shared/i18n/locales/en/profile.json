@@ -62,7 +62,12 @@
     "noHostedEventsDescription": "This organizer has not hosted any events yet.",
     "noJoinedEvents": "No joined events",
     "noJoinedEventsDescription": "This player has not joined any events yet.",
-    "unnamedUser": "YupiBoard player"
+    "unnamedUser": "YupiBoard player",
+    "subscribeToUpdates": "Subscribe to updates",
+    "unsubscribe": "Unsubscribe",
+    "subscribedToast": "You are subscribed",
+    "unsubscribedToast": "You are unsubscribed",
+    "subscriptionFailed": "Could not update subscription. Please try again."
   },
   "shortcutsLabel": "Shortcuts",
   "uploadPhoto": "Upload photo",

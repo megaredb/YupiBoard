@@ -77,5 +77,54 @@
     },
     "otherPlaceholder": "Specify the reason…",
     "confirm": "Reject event"
+  },
+  "reports": {
+    "pageTitle": "User Reports",
+    "heading": "User Reports ({{count}})",
+    "subtitle": "Review user reports and track organizer violations.",
+    "searchPlaceholder": "Search reporter or organizer…",
+    "unknownUser": "Unknown user",
+    "reportedBy": "Reporter: {{name}}",
+    "viewEventPage": "View event page",
+    "strikesBadge": "{{count}} of 3 in 90 days",
+    "confirmViolation": "Confirm Violation",
+    "reject": "Reject",
+    "reviewed": "Reviewed",
+    "reviewedOn": "Reviewed {{date}}",
+    "previous": "Previous",
+    "next": "Next",
+    "emptyTitle": "No reports found",
+    "emptyDescription": "There are no reports matching the current filter.",
+    "violationConfirmedToast": "Violation confirmed and organizer notified.",
+    "violationAndBanToast": "Violation confirmed. Organizer has been banned for 30 days.",
+    "rejectedToast": "Report rejected.",
+    "resolveFailed": "Couldn't resolve the report. Please try again.",
+    "tabs": {
+      "pending": "Pending ({{count}})",
+      "violationConfirmed": "Violation Confirmed",
+      "rejected": "Rejected"
+    },
+    "status": {
+      "pending": "Pending",
+      "violationConfirmed": "Violation Confirmed",
+      "rejected": "Rejected"
+    },
+    "columns": {
+      "reporter": "Reporter",
+      "organizer": "Reported Organizer",
+      "strikes": "Strikes (90d)",
+      "reason": "Reason",
+      "date": "Date",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "confirmDialog": {
+      "title": "Confirm violation for {{name}}?",
+      "actionWarning": "Action: Official warning (Strike {{strike}} of 3)",
+      "actionBan": "Action: 30-day automatic account ban (Strike 3 of 3)",
+      "noteWarning": "Note: This user will receive an official warning notification. Repeated violations may lead to account ban.",
+      "noteBan": "Note: This reaches 3 confirmed violations in 90 days. The user will be automatically banned for 30 days and their session will be revoked.",
+      "confirm": "Confirm violation"
+    }
   }
 }

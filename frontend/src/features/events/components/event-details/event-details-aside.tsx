@@ -4,6 +4,7 @@ import { BookingPanel } from "@/features/events/components/event-details/booking
 import { CancelEventButton } from "@/features/events/components/event-details/cancel-event-button";
 import { CompleteEventButton } from "@/features/events/components/event-details/complete-event-button";
 import { PlayersLink } from "@/features/events/components/event-details/players-link";
+import { ReportEventButton } from "@/features/events/components/event-details/report-event-button";
 import type { BookingAction } from "@/features/events/hooks/use-booking-action";
 import type { CancelEventAction } from "@/features/events/hooks/use-cancel-event";
 import type { CompleteEventAction } from "@/features/events/hooks/use-complete-event";
@@ -56,6 +57,12 @@ export function EventDetailsAside({
           <BookingActions event={event} action={booking} />
         )}
       </BookingPanel>
+      <ReportEventButton
+        event={event}
+        isHost={isHost}
+        isModerating={isModerating}
+        className="mt-4"
+      />
     </aside>
   );
 }

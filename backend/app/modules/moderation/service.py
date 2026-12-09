@@ -119,6 +119,12 @@ class ModerationService:
                     ),
                 )
             )
+            from app.modules.subscriptions.service import FollowerNotificationService
+
+            await FollowerNotificationService(
+                self.event_repo.session,
+                self.notification_service,
+            ).notify_followers_of_published_event(event.id)
         await self._enqueue_follower_notifications(event.id)
         await self.realtime.publish_event_update(
             event.id,

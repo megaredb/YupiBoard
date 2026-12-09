@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Globe, LogOut, ShieldCheck, User as UserIcon } from "lucide-react";
+import { Flag, Globe, LogOut, ShieldCheck, User as UserIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { UserRead } from "@/shared/api/generated/model";
 import { DropdownMenu } from "@/shared/ui/dropdown-menu";
@@ -36,10 +36,16 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
           {t("shell.userMenu.publicProfile")}
         </DropdownMenu.Item>
         {user.is_superuser && (
-          <DropdownMenu.Item render={<Link to="/moderation" search={{ page: 1 }} />}>
-            <ShieldCheck aria-hidden />
-            {t("shell.userMenu.moderation")}
-          </DropdownMenu.Item>
+          <>
+            <DropdownMenu.Item render={<Link to="/moderation" search={{ page: 1 }} />}>
+              <ShieldCheck aria-hidden />
+              {t("shell.userMenu.moderation")}
+            </DropdownMenu.Item>
+            <DropdownMenu.Item render={<Link to="/reports" />}>
+              <Flag aria-hidden />
+              {t("shell.userMenu.reports")}
+            </DropdownMenu.Item>
+          </>
         )}
         <DropdownMenu.Separator />
         <DropdownMenu.Item variant="destructive" onClick={onLogout}>
