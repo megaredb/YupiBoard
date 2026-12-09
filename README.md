@@ -101,7 +101,19 @@ pnpm generate:api
 
 ### 5. Start Development Mode
 
-In separate terminals:
+One command, from the repository root (Ctrl+C stops every process it started; Docker keeps running):
+
+```bash
+# Docker, migrations, API client, backend, worker, scheduler, Stripe listener and Vite
+pnpm dev:all
+
+# Backend only: Docker, migrations, backend, worker, scheduler and Stripe listener
+pnpm dev:be
+```
+
+The Stripe listener starts when `STRIPE_SECRET_KEY` (a `sk_test_...` key) is set in `.env` and the [Stripe CLI](https://docs.stripe.com/stripe-cli) is installed. The CLI signs in with that key, so `stripe login` is not needed, and the script hands the matching webhook signing secret to the backend, so `STRIPE_WEBHOOK_SECRET` can stay empty locally.
+
+Or in separate terminals:
 
 ```bash
 # FastAPI backend (port 8080)
@@ -113,6 +125,9 @@ pnpm fe dev
 # Background tasks (notifications); needs Redis from step 2
 pnpm be worker
 pnpm be scheduler
+
+# Stripe webhooks (uses STRIPE_SECRET_KEY from .env; falls back to `stripe login`)
+pnpm stripe:listen
 ```
 
 On Windows, if `pnpm be dev` fails with `UnicodeEncodeError` (the FastAPI CLI prints emoji), set `PYTHONIOENCODING=utf-8` in your shell or use Windows Terminal.
@@ -140,6 +155,9 @@ Plain `pnpm fe` or `pnpm be` lists the available scripts.
 | ---------------------- | ---------------------------------------------------------------------- |
 | `pnpm run setup`       | Generate SSL certificates, install pnpm dependencies, and `uv sync`    |
 | `pnpm run setup:certs` | Generate SSL certificates only                                         |
+| `pnpm dev:all`         | Start the whole stack (flags: `--skip-api`, `--no-web`, `--android`)   |
+| `pnpm dev:be`          | Start Docker, migrations and all backend services, Stripe included     |
+| `pnpm stripe:listen`   | Forward Stripe webhooks to the backend using the key from `.env`       |
 | `pnpm docker:up`       | Start PostgreSQL, Redis, Traefik, Mailpit, and pgweb in the background |
 | `pnpm docker:down`     | Stop Docker containers                                                 |
 | `pnpm docker:down:v`   | Stop Docker containers and remove persistent volumes                   |
