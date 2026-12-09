@@ -2,10 +2,9 @@
   "open": "Відкрити сповіщення",
   "title": "Сповіщення",
   "viewAll": "Переглянути всі",
-  "showLess": "Згорнути",
   "emptyTitle": "Сповіщень поки немає",
   "emptyDescription": "Ми повідомимо вас, коли з'явиться щось важливе.",
-  "entryFee": "Вартість: {{amount}} грн (оплата на місці)",
+  "entryFee": "Вартість: {{amount}} грн (оплата на місці після прибуття)",
   "entryFree": "Вартість: безкоштовно",
   "viewEvent": "Переглянути подію",
   "reason": "Причина: {{reason}}",
@@ -55,10 +54,12 @@
       "title": "Деталі події оновлено"
     },
     "REMINDER_24H": {
-      "title": "Подія вже завтра"
+      "title": "Подія вже завтра",
+      "message": "Подія «{{event}}» розпочнеться завтра о {{time}} ({{address}})."
     },
     "REMINDER_2H": {
-      "title": "Подія скоро почнеться"
+      "title": "Подія скоро почнеться",
+      "message": "Подія «{{event}}» розпочнеться за 2 години о {{time}} ({{address}})."
     },
     "NEW_EVENT_FROM_FOLLOWED": {
       "title": "Створено нову подію"
@@ -87,5 +88,23 @@
     "ACCOUNT_UNBANNED": {
       "title": "Блокування акаунта завершено"
     }
+  },
+  "page": {
+    "tabs": {
+      "label": "Категорії сповіщень",
+      "all": "Усі",
+      "requests": "Заявки та підтвердження",
+      "updates": "Оновлення подій",
+      "system": "Системні"
+    },
+    "today": "Сьогодні",
+    "newCount_one": "{{count}} нове",
+    "newCount_few": "{{count}} нові",
+    "newCount_many": "{{count}} нових",
+    "newCount_other": "{{count}} нових",
+    "markAllRead": "Позначити всі прочитаними",
+    "summary": "Показано {{from}}–{{to}} з {{total}} сповіщень",
+    "emptyFilteredTitle": "У цій категорії порожньо",
+    "emptyFilteredDescription": "Спробуйте іншу категорію."
   }
 }

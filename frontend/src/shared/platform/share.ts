@@ -1,29 +1,36 @@
 import { Share } from "@capacitor/share";
 import { isNativePlatform } from "@/shared/platform/is-native";
 
+export interface ShareContent {
+  title: string;
+  /** The ready message that accompanies the link. */
+  text: string;
+  url: string;
+}
+
 export type ShareResult = "shared" | "copied" | "cancelled";
 
 function isUserCancel(error: unknown): boolean {
   return error instanceof DOMException && error.name === "AbortError";
 }
 
-async function shareOnWeb(title: string, url: string): Promise<ShareResult> {
+async function shareOnWeb(content: ShareContent): Promise<ShareResult> {
   if (typeof navigator.share === "function") {
     try {
-      await navigator.share({ title, url });
+      await navigator.share(content);
       return "shared";
     } catch (error) {
       if (isUserCancel(error)) return "cancelled";
       throw error;
     }
   }
-  await navigator.clipboard.writeText(url);
+  await navigator.clipboard.writeText(content.url);
   return "copied";
 }
 
-async function shareOnNative(title: string, url: string): Promise<ShareResult> {
+async function shareOnNative(content: ShareContent): Promise<ShareResult> {
   try {
-    await Share.share({ title, url });
+    await Share.share(content);
     return "shared";
   } catch {
     // The plugin rejects when the user closes the share sheet.
@@ -32,6 +39,6 @@ async function shareOnNative(title: string, url: string): Promise<ShareResult> {
 }
 
 /** Opens the system share sheet, or copies the link where sharing is unavailable. */
-export function shareLink(title: string, url: string): Promise<ShareResult> {
-  return isNativePlatform() ? shareOnNative(title, url) : shareOnWeb(title, url);
+export function shareLink(content: ShareContent): Promise<ShareResult> {
+  return isNativePlatform() ? shareOnNative(content) : shareOnWeb(content);
 }

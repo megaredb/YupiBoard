@@ -1,0 +1,48 @@
+{
+  "button": "Promote event",
+  "extendButton": "Extend promotion",
+  "dialog": {
+    "title": "Promote your event",
+    "description": "Promoted events appear at the top of the catalog with a badge until the chosen date.",
+    "endDate": "Promote until (date)",
+    "endTime": "Time",
+    "invalidDate": "Please select a valid date",
+    "pickDate": "Choose when the promotion ends to see the price.",
+    "period": "Period",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "perDay": "{{price}} per day",
+    "total": "Total",
+    "paymentNote": "You will pay on the payment provider's secure page. Card details never reach YupiBoard. A cancelled event ends its promotion without a refund.",
+    "pay": "Continue to payment",
+    "quoteFailed": "Could not calculate the price. Try again.",
+    "checkoutFailed": "Could not start the payment. Try again.",
+    "periodRange": "{{from}} – {{until}}"
+  },
+  "result": {
+    "promoted": {
+      "title": "Event promoted",
+      "description": "Your event is promoted until {{date}}."
+    },
+    "confirming": {
+      "title": "Confirming payment",
+      "description": "We are waiting for the payment provider to confirm your payment. This usually takes a few seconds."
+    },
+    "abandoned": {
+      "title": "Payment cancelled",
+      "description": "No money was taken and the event was not promoted."
+    },
+    "failed": {
+      "title": "Payment failed",
+      "description": "Payment failed, the event was not promoted."
+    },
+    "refunded": {
+      "title": "Payment refunded",
+      "description": "The event can no longer be promoted, so the payment was refunded."
+    },
+    "unknown": {
+      "title": "Payment status unknown",
+      "description": "We could not check your payment. See the notifications list for the result."
+    }
+  }
+}

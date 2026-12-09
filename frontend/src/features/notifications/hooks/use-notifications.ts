@@ -15,31 +15,21 @@ import type {
   UnreadCountResponse,
 } from "@/shared/api/generated/model";
 import { toListState, type ListState } from "@/shared/lib/list-state";
+import { invalidateNotificationQueries } from "@/features/notifications/api/invalidate-notification-queries";
 
 const PREVIEW_LIMIT = 5;
-const EXPANDED_LIMIT = 50;
-const LIST_PARAMS = { page: 1, limit: EXPANDED_LIMIT } as const;
+const LIST_PARAMS = { page: 1, limit: PREVIEW_LIMIT } as const;
 
 export function useUnreadNotificationsCount(): number {
   const query = useGetUnreadCountApiV1NotificationsUnreadCountGet();
   return query.data?.unread ?? 0;
 }
 
-export function useNotificationsList(
-  isOpen: boolean,
-  isExpanded: boolean,
-): {
-  list: ListState<NotificationRead>;
-  total: number;
-} {
+export function useNotificationsList(isOpen: boolean): ListState<NotificationRead> {
   const query = useListNotificationsApiV1NotificationsGet(LIST_PARAMS, {
     query: { enabled: isOpen },
   });
-  const visibleItems = isExpanded ? query.data?.items : query.data?.items.slice(0, PREVIEW_LIMIT);
-  return {
-    list: toListState(query, visibleItems),
-    total: query.data?.total ?? 0,
-  };
+  return toListState(query, query.data?.items);
 }
 
 export function useNotificationActions(): {
@@ -50,14 +40,7 @@ export function useNotificationActions(): {
   const listKey = getListNotificationsApiV1NotificationsGetQueryKey(LIST_PARAMS);
   const unreadKey = getGetUnreadCountApiV1NotificationsUnreadCountGetQueryKey();
 
-  const invalidate = () =>
-    Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: getListNotificationsApiV1NotificationsGetQueryKey(),
-        refetchType: "all",
-      }),
-      queryClient.invalidateQueries({ queryKey: unreadKey, refetchType: "all" }),
-    ]);
+  const invalidate = () => invalidateNotificationQueries(queryClient);
 
   const markOne = useMarkNotificationReadApiV1NotificationsNotificationIdReadPost({
     mutation: {

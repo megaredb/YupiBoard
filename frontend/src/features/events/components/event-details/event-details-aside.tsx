@@ -8,6 +8,7 @@ import type { BookingAction } from "@/features/events/hooks/use-booking-action";
 import type { CancelEventAction } from "@/features/events/hooks/use-cancel-event";
 import type { CompleteEventAction } from "@/features/events/hooks/use-complete-event";
 import { ModerationPanel } from "@/features/moderation";
+import { PromoteEventButton } from "@/features/promotions";
 
 interface EventDetailsAsideProps {
   event: EventRead;
@@ -41,6 +42,7 @@ export function EventDetailsAside({
         {isHost ? (
           <div className="space-y-3">
             <PlayersLink eventId={event.id} className="w-full" />
+            <PromoteEventButton event={event} className="w-full" />
             {cancelEvent.canCancel && (
               <CancelEventButton
                 action={cancelEvent}

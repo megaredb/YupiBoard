@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type { NotificationRead, NotificationType } from "@/shared/api/generated/model";
+import { formatShortDateTime } from "@/shared/lib/format/format-date";
 
 const TITLE_KEYS: Record<NotificationType, `notifications.types.${NotificationType}.title`> = {
   BOOKING_REQUESTED: "notifications.types.BOOKING_REQUESTED.title",
@@ -93,7 +94,25 @@ function formatEventMessage(notification: NotificationRead, t: TFunction): strin
   return reason ? `${baseMessage} ${t("notifications.reason", { reason })}` : baseMessage;
 }
 
+function formatReminderMessage(notification: NotificationRead, t: TFunction): string | null {
+  const payload = notification.metadata_payload;
+  const event = readMetaString(payload, "event_title");
+  const start = readMetaString(payload, "start_datetime");
+  const address = readMetaString(payload, "location_name") ?? readMetaString(payload, "address");
+  if (!event || !start || !address) return null;
+  const params = { event, time: formatShortDateTime(start), address };
+  return notification.notification_type === "REMINDER_24H"
+    ? t("notifications.types.REMINDER_24H.message", params)
+    : t("notifications.types.REMINDER_2H.message", params);
+}
+
 function getLocalizedMessage(notification: NotificationRead, t: TFunction): string {
+  if (
+    notification.notification_type === "REMINDER_24H" ||
+    notification.notification_type === "REMINDER_2H"
+  ) {
+    return formatReminderMessage(notification, t) ?? notification.message;
+  }
   if (notification.notification_type === "BOOKING_REQUESTED") {
     return formatRequestedMessage(notification, t) ?? notification.message;
   }

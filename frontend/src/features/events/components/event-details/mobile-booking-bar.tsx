@@ -12,6 +12,7 @@ import type { CompleteEventAction } from "@/features/events/hooks/use-complete-e
 import { BOOKING_STATE_LABEL_KEYS } from "@/features/events/lib/booking-state-label-keys";
 import { getAttendancePhase } from "@/features/events/lib/get-attendance-phase";
 import { getEventPrice } from "@/features/events/lib/get-event-price";
+import { PromoteEventButton } from "@/features/promotions";
 import { RateOrganizer } from "@/features/reviews";
 
 interface MobileBookingBarProps {
@@ -29,6 +30,7 @@ function MobileCallToAction({ event, action, cancelEvent, completeEvent }: Mobil
     return (
       <div className="flex flex-1 items-stretch gap-2">
         <PlayersLink eventId={event.id} isCompact className={ACTION_CLASS} />
+        <PromoteEventButton event={event} isCompact className={ACTION_CLASS} />
         {cancelEvent.canCancel && (
           <CancelEventButton
             action={cancelEvent}

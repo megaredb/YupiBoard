@@ -103,7 +103,9 @@
     "opensMap": "(opens a map)",
     "timeWithZone": "{{time}} · {{zone}}",
     "eventsHosted_one": "{{count}} event hosted",
-    "eventsHosted_other": "{{count}} events hosted"
+    "eventsHosted_other": "{{count}} events hosted",
+    "shareUnavailable": "This event cannot be shared",
+    "shareMessage": "Join me at \"{{title}}\" on YupiBoard!"
   },
   "booking": {
     "title": "Your seat at the table",
