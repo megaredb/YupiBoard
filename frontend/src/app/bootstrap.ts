@@ -3,7 +3,7 @@ import i18next from "i18next";
 import { readEnv } from "@/app/env";
 import { createQueryClient } from "@/app/query-client";
 import { createAppRouter } from "@/app/router";
-import { configureApiClient, onSessionExpired } from "@/shared/api/client";
+import { configureApiClient, onAccountBanned, onSessionExpired } from "@/shared/api/client";
 import { setRuntimeConfig } from "@/shared/config/runtime-config";
 import { getActiveLocale } from "@/shared/i18n/active-locale";
 import { initI18n } from "@/shared/i18n/init-i18n";
@@ -28,6 +28,11 @@ function wireSession(router: AppRouter, queryClient: QueryClient): void {
     // would send the user straight back to the page that just failed.
     void endSession(queryClient).then(() =>
       router.navigate({ to: "/login", search: { redirect } }),
+    );
+  });
+  onAccountBanned(() => {
+    void endSession(queryClient).then(() =>
+      router.navigate({ to: "/banned", search: { source: "session" } }),
     );
   });
 }

@@ -5,6 +5,7 @@ import { cn } from "@/shared/lib/cn";
 import { EventList, EventPagination, useHostedEvents, useJoinedEvents } from "@/features/events";
 import { ProfileBanner } from "@/features/profile/components/profile-banner";
 import { ProfileSummaryCard } from "@/features/profile/components/profile-summary-card";
+import { SubscribeButton } from "@/features/profile/components/subscribe-button";
 import { usePublicUser } from "@/features/profile/hooks/use-public-user";
 import { getFullName, UserAvatar } from "@/features/users";
 
@@ -92,6 +93,7 @@ export function PublicProfilePage() {
             <UserAvatar name={name} avatarUrl={user.avatar_url} className="size-16 sm:size-20" />
           }
         />
+        <SubscribeButton organizerId={user.id} isFollowing={Boolean(user.is_following)} />
         <section className="space-y-6">
           <PublicEventsTabBar
             activeTab={activeTab}

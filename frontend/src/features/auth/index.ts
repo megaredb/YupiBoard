@@ -21,4 +21,5 @@ export { checkResetToken } from "@/features/auth/api/check-reset-token";
 export { sessionTokenStore } from "@/features/auth/lib/session-storage";
 export { hasAcceptedTermsOnRegister } from "@/features/auth/lib/terms-consent";
 export { authRedirectSearchSchema } from "@/features/auth/schemas/auth-redirect-search.schema";
+export { bannedSearchSchema } from "@/features/auth/schemas/banned-search.schema";
 export { tokenSearchSchema } from "@/features/auth/schemas/token-search.schema";

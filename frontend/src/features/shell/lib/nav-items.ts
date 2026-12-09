@@ -7,6 +7,7 @@ export const NAV_ITEMS = [
   { to: "/my-bookings", labelKey: "shell.nav.myBookings", isMemberOnly: true, isAdminOnly: false },
   { to: "/favorites", labelKey: "shell.nav.favorites", isMemberOnly: true, isAdminOnly: false },
   { to: "/moderation", labelKey: "shell.nav.moderation", isMemberOnly: true, isAdminOnly: true },
+  { to: "/reports", labelKey: "shell.nav.reports", isMemberOnly: true, isAdminOnly: true },
 ] as const satisfies readonly {
   to: string;
   labelKey: TranslationKey;

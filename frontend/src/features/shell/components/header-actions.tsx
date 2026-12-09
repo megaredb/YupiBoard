@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Plus, ShieldCheck } from "lucide-react";
+import { Flag, Plus, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { buttonVariants } from "@/shared/ui/button-variants";
 import { useCurrentUser, useLogout } from "@/features/auth";
@@ -29,13 +29,22 @@ export function HeaderActions() {
         <LanguageToggle />
         <ThemeToggle />
         {user.is_superuser && (
-          <Link
-            to="/moderation"
-            aria-label={t("shell.nav.moderation")}
-            className="inline-flex size-9 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-muted min-[48rem]:hidden"
-          >
-            <ShieldCheck aria-hidden className="size-5" />
-          </Link>
+          <>
+            <Link
+              to="/moderation"
+              aria-label={t("shell.nav.moderation")}
+              className="inline-flex size-9 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-muted min-[48rem]:hidden"
+            >
+              <ShieldCheck aria-hidden className="size-5" />
+            </Link>
+            <Link
+              to="/reports"
+              aria-label={t("shell.nav.reports")}
+              className="inline-flex size-9 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-muted min-[48rem]:hidden"
+            >
+              <Flag aria-hidden className="size-5" />
+            </Link>
+          </>
         )}
         <NotificationBell />
         <div className="max-[48rem]:hidden">

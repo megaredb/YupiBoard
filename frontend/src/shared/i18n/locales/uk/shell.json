@@ -13,12 +13,14 @@
     "myBookings": "Мої бронювання",
     "favorites": "Обране",
     "profile": "Профіль",
-    "moderation": "Модерація"
+    "moderation": "Модерація",
+    "reports": "Скарги"
   },
   "userMenu": {
     "open": "Відкрити меню користувача",
     "myProfile": "Мій профіль",
     "moderation": "Модерація",
+    "reports": "Скарги",
     "publicProfile": "Публічний профіль",
     "logout": "Вийти"
   },
