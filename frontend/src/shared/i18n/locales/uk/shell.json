@@ -21,12 +21,9 @@
   "userMenu": {
     "open": "Відкрити меню користувача",
     "myProfile": "Мій профіль",
-    "moderation": "Модерація",
-    "reports": "Скарги",
     "publicProfile": "Публічний профіль",
     "subscriptions": "Підписки",
-    "logout": "Вийти",
-    "adminTools": "Адміністрування"
+    "logout": "Вийти"
   },
   "error": {
     "title": "Щось пішло не так",

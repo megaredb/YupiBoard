@@ -1,17 +1,70 @@
-import { CalendarCheck, Compass, ReceiptText, UserRound, type LucideIcon } from "lucide-react";
+import {
+  CalendarCheck,
+  Compass,
+  Flag,
+  Heart,
+  ReceiptText,
+  ShieldCheck,
+  UserRound,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import type { TranslationKey } from "@/shared/i18n/translation-key";
 
 export const NAV_ITEMS = [
-  { to: "/events", labelKey: "shell.nav.events", isMemberOnly: false, isAdminOnly: false },
-  { to: "/my-events", labelKey: "shell.nav.myEvents", isMemberOnly: true, isAdminOnly: false },
-  { to: "/my-bookings", labelKey: "shell.nav.myBookings", isMemberOnly: true, isAdminOnly: false },
-  { to: "/favorites", labelKey: "shell.nav.favorites", isMemberOnly: true, isAdminOnly: false },
-  { to: "/moderation", labelKey: "shell.nav.moderation", isMemberOnly: true, isAdminOnly: true },
-  { to: "/reports", labelKey: "shell.nav.reports", isMemberOnly: true, isAdminOnly: true },
-  { to: "/admin-tools", labelKey: "shell.nav.adminTools", isMemberOnly: true, isAdminOnly: true },
+  {
+    to: "/events",
+    labelKey: "shell.nav.events",
+    icon: Compass,
+    isMemberOnly: false,
+    isAdminOnly: false,
+  },
+  {
+    to: "/my-events",
+    labelKey: "shell.nav.myEvents",
+    icon: CalendarCheck,
+    isMemberOnly: true,
+    isAdminOnly: false,
+  },
+  {
+    to: "/my-bookings",
+    labelKey: "shell.nav.myBookings",
+    icon: ReceiptText,
+    isMemberOnly: true,
+    isAdminOnly: false,
+  },
+  {
+    to: "/favorites",
+    labelKey: "shell.nav.favorites",
+    icon: Heart,
+    isMemberOnly: true,
+    isAdminOnly: false,
+  },
+  {
+    to: "/moderation",
+    labelKey: "shell.nav.moderation",
+    icon: ShieldCheck,
+    isMemberOnly: true,
+    isAdminOnly: true,
+  },
+  {
+    to: "/reports",
+    labelKey: "shell.nav.reports",
+    icon: Flag,
+    isMemberOnly: true,
+    isAdminOnly: true,
+  },
+  {
+    to: "/admin-tools",
+    labelKey: "shell.nav.adminTools",
+    icon: Wrench,
+    isMemberOnly: true,
+    isAdminOnly: true,
+  },
 ] as const satisfies readonly {
   to: string;
   labelKey: TranslationKey;
+  icon: LucideIcon;
   isMemberOnly: boolean;
   isAdminOnly: boolean;
 }[];
