@@ -325,9 +325,6 @@ class BanManagementService:
                 and user.banned_until == ban.expires_at
                 and now < ban.expires_at
             ):
-                formatted_until = ban.expires_at.astimezone(UTC).strftime(
-                    "%d.%m.%Y %H:%M UTC"
-                )
                 try:
                     await self.notification_service.notify(
                         NotificationCreate(
@@ -343,7 +340,7 @@ class BanManagementService:
                                 "banned_until": ban.expires_at.isoformat(),
                             },
                             dedup_key=f"ACCOUNT_TEMPORARILY_BANNED:{ban.id}",
-                            push_copy=PushCopy(params={"until": formatted_until}),
+                            push_copy=PushCopy(),
                         )
                     )
                 except Exception:

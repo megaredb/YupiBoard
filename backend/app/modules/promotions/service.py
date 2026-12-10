@@ -338,7 +338,7 @@ class PromotionService:
             NotificationType.PROMOTION_ACTIVATED,
             "Event Promoted",
             f"Event {event.title} is promoted until {formatted_until}.",
-            push_copy=PushCopy(params={"event": event.title, "until": formatted_until}),
+            push_copy=PushCopy(params={"event": event.title}),
             extra_metadata={
                 "event_title": event.title,
                 "promoted_until": promoted_until.astimezone(UTC).isoformat(),

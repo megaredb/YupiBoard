@@ -34,9 +34,7 @@ ALL_PARAMS = {
     "player": "Ann",
     "host": "Bob",
     "reason": "Full",
-    "time": "18:00 UTC",
     "address": "Main St 1",
-    "until": "01.01.2027 12:00 UTC",
 }
 
 

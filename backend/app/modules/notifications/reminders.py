@@ -30,13 +30,13 @@ REMINDER_SPECS: tuple[ReminderSpec, ...] = (
         notification_type=NotificationType.REMINDER_24H,
         lead_time=timedelta(hours=24),
         title="Event Tomorrow",
-        message_template="{event} starts tomorrow at {time} ({address}).",
+        message_template="{event} starts tomorrow ({address}).",
     ),
     ReminderSpec(
         notification_type=NotificationType.REMINDER_2H,
         lead_time=timedelta(hours=2),
         title="Event Starting Soon",
-        message_template="{event} starts in 2 hours at {time} ({address}).",
+        message_template="{event} starts in 2 hours ({address}).",
     ),
 )
 
@@ -49,10 +49,6 @@ def reminder_dedup_key(
 ) -> str:
     start_utc = start_datetime.astimezone(UTC).isoformat()
     return f"{notification_type.value}:{event_id}:{user_id}:{start_utc}"
-
-
-def _format_start_time(start_datetime: datetime) -> str:
-    return start_datetime.astimezone(UTC).strftime("%H:%M UTC")
 
 
 def _format_venue(event: Event) -> str:
@@ -137,11 +133,8 @@ class EventReminderService:
             if not recipient_ids:
                 continue
 
-            formatted_time = _format_start_time(event.start_datetime)
             venue = _format_venue(event)
-            message = spec.message_template.format(
-                event=event.title, time=formatted_time, address=venue
-            )
+            message = spec.message_template.format(event=event.title, address=venue)
             metadata = {
                 "event_id": str(event.id),
                 "event_title": event.title,
@@ -154,9 +147,7 @@ class EventReminderService:
                     else {}
                 ),
             }
-            push_copy = PushCopy(
-                params={"event": event.title, "time": formatted_time, "address": venue}
-            )
+            push_copy = PushCopy(params={"event": event.title, "address": venue})
 
             for user_id in recipient_ids:
                 notifications.append(

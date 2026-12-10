@@ -103,6 +103,7 @@ Seed accounts (password: Password123!)
                            Terraforming Mars (running): mark attendance | Ticket to Ride: rate players
   organizer2@example.com   Dune (a disqualified player), Lviv event, pending + rejected events
   player1@example.com      confirmed seats, waiting for attendance, rated organizer, favorites
+                           Codenames starts in 2h05m: "starting soon" reminder in ~5-10 minutes
   player2@example.com      pending request, attended Ticket to Ride (rate the organizer)
   player3@example.com      Lviv player, no-shows
   player4@example.com      self-joined waitlist on Brass (organizer can still accept)
@@ -200,6 +201,12 @@ SEED_EVENTS = [
         "wingspan", "org1", "Wingspan Morning in Merefa", "Wingspan",
         "Calm engine-building over coffee, about 23 km from the centre.",
         KHARKIV_FAR, 1 * DAY, max_players=4, cost=80,
+    ),
+    SeedEvent(
+        "codenames", "org2", "Codenames Quick Game (starting soon)", "Codenames",
+        "Starts 2 hours 5 minutes after seeding: the 2-hour reminder arrives ~5 minutes later.",
+        KHARKIV_HAHARINA, 2 * HOUR + timedelta(minutes=5), max_players=6, cost=0,
+        bookings={"p1": B.CONFIRMED},
     ),
     SeedEvent(
         "gloomhaven", "org2", "Gloomhaven Campaign, Session 3", "Gloomhaven",

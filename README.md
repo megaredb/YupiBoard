@@ -33,10 +33,8 @@ Production-ready monorepo for the **YupiBoard** project, featuring a three-tier 
   - Google OAuth: Token verification via `google-auth`.
   - Transactional email: `fastapi-mail` with safe fallback for local development.
 - **Architecture**: Vertical Slice (Modular) Architecture:
-  ```
   core/ (infrastructure, base models, base repos, mail, security)
   modules/ (auth, users, health — each containing models, schemas, repository, service, router, dependencies)
-  ```
 - **Code Quality**: `ruff` (linter and formatter) + `ty` (static type checker) + `pytest` (async tests).
 
 ### ⚛️ Frontend (`frontend/`)
