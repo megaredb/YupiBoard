@@ -17,6 +17,7 @@ from app.modules.moderation.repository import (
 from app.modules.moderation.service import ModerationService
 from app.modules.moderation.violation_service import UserViolationService
 from app.modules.notifications.dependencies import get_notification_service
+from app.modules.notifications.push_repository import PushDeviceRepository
 from app.modules.notifications.service import NotificationService
 from app.modules.users.repository import UserRepository
 
@@ -67,4 +68,5 @@ def get_ban_management_service(
         event_repo=EventRepository(session),
         booking_repo=BookingRepository(session),
         notification_service=notification_service,
+        push_device_repo=PushDeviceRepository(session),
     )

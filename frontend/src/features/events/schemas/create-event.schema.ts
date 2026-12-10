@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { TranslationKey } from "@/shared/i18n/translation-key";
+import { isValidLocalDateTime } from "@/shared/lib/date/is-valid-local-date-time";
 import { coverImageFileSchema } from "@/shared/lib/validators/image-file";
 import { containsHouseNumber } from "@/features/events/lib/address-suggestion-status";
 
@@ -26,6 +27,7 @@ const MESSAGES = {
   descriptionMax: "validation.descriptionMax",
   dateRequired: "validation.dateRequired",
   timeRequired: "validation.timeRequired",
+  timeDoesNotExist: "validation.timeDoesNotExist",
   dateFuture: "validation.dateFuture",
   addressRequired: "validation.addressRequired",
   addressMax: "validation.addressMax",
@@ -39,6 +41,10 @@ export const START_IN_PAST_MESSAGE = MESSAGES.dateFuture;
 
 function startsInFuture({ date, time }: { date: string; time: string }): boolean {
   return !date || !time || new Date(`${date}T${time}`).getTime() > Date.now();
+}
+
+function hasValidLocalTime({ date, time }: { date: string; time: string }): boolean {
+  return isValidLocalDateTime(date, time);
 }
 
 export const createEventSchema = z
@@ -83,6 +89,7 @@ export const createEventSchema = z
     price: z.number({ error: MESSAGES.priceInvalid }).min(0, MESSAGES.priceInvalid),
     coverImage: coverImageFileSchema,
   })
+  .refine(hasValidLocalTime, { path: ["time"], message: MESSAGES.timeDoesNotExist })
   .refine(startsInFuture, { path: ["date"], message: START_IN_PAST_MESSAGE });
 
 export type CreateEventFormInput = z.input<typeof createEventSchema>;

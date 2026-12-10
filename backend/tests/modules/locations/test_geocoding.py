@@ -123,20 +123,14 @@ async def test_create_event_accepts_explicit_coordinates_and_geocodes_when_omitt
     assert geo_detail.json()["lat"] == pytest.approx(49.8419)
     assert geo_detail.json()["lon"] == pytest.approx(24.0315)
 
-    # 3. Geocoder down -> falls back to city center + schedules background task
-    with (
-        patch.object(GeocodingService, "geocode", AsyncMock(return_value=[])),
-        patch(
-            "app.modules.events.tasks.geocode_event_coordinates.kiq",
-            new=AsyncMock(),
-        ) as mock_kiq,
-    ):
+    # 3. Geocoder down / address not found -> rejected with 400 (SRS 3.2.4 / BR-11)
+    with patch.object(GeocodingService, "geocode", AsyncMock(return_value=[])):
         fallback_res = await async_client.post(
             "/api/v1/events",
             headers=headers,
             json={
-                "title": "Fallback City Coords Event",
-                "description": "Geocoder down fallback test.",
+                "title": "Unresolvable Address Event",
+                "description": "Geocoder down rejection test.",
                 "game_title": "Brass",
                 "address": "Some New Venue, 1",
                 "city": "Kyiv",
@@ -145,8 +139,7 @@ async def test_create_event_accepts_explicit_coordinates_and_geocodes_when_omitt
                 "max_players": 4,
             },
         )
-    assert fallback_res.status_code == 201
-    mock_kiq.assert_awaited_once()
+    assert fallback_res.status_code == 400
 
 
 def _photon_feature(

@@ -578,3 +578,6 @@ async def test_banned_user_requests_carry_account_banned_code(
     )
     assert login.status_code == 403
     assert login.json()["code"] == "account_banned"
+    # The web/Android client reads the ban end from `extra.banned_until`.
+    assert "banned_until" in login.json()["extra"]
+    assert "banned_until" in response.json()["extra"]

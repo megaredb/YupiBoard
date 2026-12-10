@@ -58,8 +58,24 @@ def _is_dead_token(error: Exception | None) -> bool:
     )
 
 
-async def send_push_messages(messages: Sequence[PushMessage]) -> set[str]:
-    """Sends the messages and returns the tokens FCM reported as no longer valid."""
+@dataclass(frozen=True, slots=True)
+class PushMessageResult:
+    sent: bool
+    dead_token: bool = False
+    error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class PushSendOutcome:
+    results: list[PushMessageResult]
+    dead_tokens: set[str]
+
+
+async def send_push_messages_detailed(
+    messages: Sequence[PushMessage],
+) -> PushSendOutcome:
+    """Sends messages and returns a per-message outcome aligned 1-to-1 with `messages`."""
+    results: list[PushMessageResult] = []
     dead_tokens: set[str] = set()
     app = _get_app()
     for start in range(0, len(messages), FCM_BATCH_SIZE):
@@ -69,9 +85,26 @@ async def send_push_messages(messages: Sequence[PushMessage]) -> set[str]:
         )
         for message, result in zip(batch, response.responses, strict=True):
             if result.success:
-                continue
-            if _is_dead_token(result.exception):
+                results.append(PushMessageResult(sent=True))
+            elif _is_dead_token(result.exception):
                 dead_tokens.add(message.token)
+                results.append(
+                    PushMessageResult(
+                        sent=False,
+                        dead_token=True,
+                        error="Device token invalid",
+                    )
+                )
             else:
-                logger.warning("FCM push failed: %s", result.exception)
-    return dead_tokens
+                err_msg = (
+                    str(result.exception) if result.exception else "Unknown FCM error"
+                )
+                results.append(PushMessageResult(sent=False, error=err_msg))
+                logger.warning("FCM push failed: %s", err_msg)
+    return PushSendOutcome(results=results, dead_tokens=dead_tokens)
+
+
+async def send_push_messages(messages: Sequence[PushMessage]) -> set[str]:
+    """Sends the messages and returns the tokens FCM reported as no longer valid."""
+    outcome = await send_push_messages_detailed(messages)
+    return outcome.dead_tokens

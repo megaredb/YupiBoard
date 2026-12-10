@@ -34,5 +34,9 @@
   "reasonRequired": "Please select at least one reason or enter your own.",
   "otherReasonRequired": "Please describe the reason.",
   "reasonTooLong": "Reason is too long (max 300 characters)",
-  "addressHouseNumber": "Add the house number to the street"
+  "addressHouseNumber": "Add the house number to the street",
+  "timeDoesNotExist": "This time does not exist due to daylight saving time, choose another",
+  "noticeTitleLength": "Title must be between 3 and 150 characters",
+  "noticeMessageLength": "Message must be between 3 and 2000 characters",
+  "endAfterStart": "The end must be after the start"
 }

@@ -249,7 +249,11 @@ class EventRepository(BaseRepository[Event]):
         if filters.sort_by is None:
             ordering: list[Any] = [
                 is_promoted_order,
-                distance_km if distance_km is not None else Event.start_datetime.asc(),
+                *(
+                    [distance_km, Event.start_datetime.asc()]
+                    if distance_km is not None
+                    else [Event.start_datetime.asc()]
+                ),
             ]
         else:
             sort_columns: dict[EventSortBy, Any] = {
@@ -265,6 +269,8 @@ class EventRepository(BaseRepository[Event]):
                 is_promoted_order,
                 column.desc() if filters.sort_order == SortOrder.DESC else column.asc(),
             ]
+            if filters.sort_by == EventSortBy.DISTANCE:
+                ordering.append(Event.start_datetime.asc())
 
         ordering.append(Event.id)
         return ordering
@@ -407,19 +413,41 @@ class EventRepository(BaseRepository[Event]):
         from app.modules.bookings.models import Booking
         from app.modules.favorites.models import Favorite
 
-        filters = [Booking.user_id == user_id, Event.is_deleted.is_(False)]
-        if status is not None:
-            filters.append(Event.status == status)
         sort_column = Event.start_datetime if sort_by == "date" else Event.title
         ordering = (
             sort_column.asc() if sort_order == "asc" else sort_column.desc(),
             Event.id,
         )
+        ranked_bookings = (
+            select(
+                Booking.event_id.label("event_id"),
+                Booking.status.label("booking_status"),
+                func.row_number()
+                .over(
+                    partition_by=Booking.event_id,
+                    order_by=(Booking.created_at.desc(), Booking.id.desc()),
+                )
+                .label("rn"),
+            )
+            .where(Booking.user_id == user_id)
+            .subquery()
+        )
+        latest_booking = (
+            select(
+                ranked_bookings.c.event_id,
+                ranked_bookings.c.booking_status,
+            )
+            .where(ranked_bookings.c.rn == 1)
+            .subquery()
+        )
+        base_filters: list[ColumnElement[bool]] = [Event.is_deleted.is_(False)]
+        if status is not None:
+            base_filters.append(Event.status == status)
         count = await self.session.scalar(
-            select(func.count(func.distinct(Event.id)))
+            select(func.count(Event.id))
             .select_from(Event)
-            .join(Booking, Booking.event_id == Event.id)
-            .where(*filters)
+            .join(latest_booking, latest_booking.c.event_id == Event.id)
+            .where(*base_filters)
         )
         total = int(count or 0)
         is_favorite_col = (
@@ -431,20 +459,18 @@ class EventRepository(BaseRepository[Event]):
             select(
                 Event,
                 is_favorite_col.label("is_favorite"),
-                Booking.status.label("user_booking_status"),
+                latest_booking.c.booking_status.label("user_booking_status"),
             )
-            .join(Booking, Booking.event_id == Event.id)
+            .join(latest_booking, latest_booking.c.event_id == Event.id)
             .options(joinedload(Event.organizer))
-            .where(*filters)
+            .where(*base_filters)
         )
         if current_user_id is not None:
             query = query.outerjoin(
                 Favorite,
                 (Favorite.event_id == Event.id) & (Favorite.user_id == current_user_id),
             )
-        query = (
-            query.distinct().order_by(*ordering).offset((page - 1) * limit).limit(limit)
-        )
+        query = query.order_by(*ordering).offset((page - 1) * limit).limit(limit)
         result = await self.session.execute(query)
         rows = [(row[0], bool(row[1]), row[2]) for row in result.all()]
         return rows, total, ceil(total / limit) if total else 1
@@ -652,3 +678,57 @@ class EventRepository(BaseRepository[Event]):
         )
         await self.session.flush()
         return event
+
+    async def lock_expired_on_moderation(self, now: datetime) -> Sequence[Event]:
+        result = await self.session.execute(
+            select(Event)
+            .where(
+                Event.status == EventStatus.ON_MODERATION,
+                Event.start_datetime <= now,
+                Event.is_deleted.is_(False),
+            )
+            .order_by(Event.start_datetime.asc(), Event.id.asc())
+            .with_for_update(skip_locked=True)
+        )
+        return result.scalars().all()
+
+    async def has_started_event_in_attendance_window(
+        self, organizer_id: uuid.UUID, now: datetime
+    ) -> bool:
+        from app.modules.events.models import REVIEW_WINDOW
+
+        cutoff = now - REVIEW_WINDOW
+        count = await self.session.scalar(
+            select(func.count(Event.id)).where(
+                Event.organizer_id == organizer_id,
+                Event.is_deleted.is_(False),
+                Event.status.in_(
+                    (EventStatus.PUBLISHED, EventStatus.ONGOING, EventStatus.COMPLETED)
+                ),
+                Event.start_datetime <= now,
+                Event.end_datetime > cutoff,
+            )
+        )
+        return bool(count)
+
+    async def anonymize_past_events_for_deleted_organizer(
+        self, organizer_id: uuid.UUID
+    ) -> list[str]:
+        """SRS 3.8.4.2: redact address/description and clear photos of deleted user's past events."""
+        result = await self.session.execute(
+            select(Event).where(
+                Event.organizer_id == organizer_id,
+                Event.is_deleted.is_(False),
+            )
+        )
+        photo_urls: list[str] = []
+        for event in result.scalars().all():
+            if event.photo_url:
+                photo_urls.append(event.photo_url)
+            event.address = "[removed]"
+            event.description = "[removed]"
+            event.location_name = None
+            event.photo_url = None
+            self.session.add(event)
+        await self.session.flush()
+        return photo_urls

@@ -6,15 +6,16 @@
   "login": "Log in",
   "register": "Register",
   "backToEvents": "All events",
+  "maintenanceWindow": "({{start}} – {{end}})",
   "nav": {
     "label": "Main",
     "events": "Events",
     "myEvents": "My events",
     "myBookings": "My bookings",
     "favorites": "Favorites",
-    "profile": "Profile",
     "moderation": "Moderation",
     "reports": "Reports",
+    "adminTools": "Admin tools",
     "userPages": "User pages"
   },
   "userMenu": {
@@ -24,7 +25,8 @@
     "reports": "Reports",
     "publicProfile": "Public profile",
     "subscriptions": "Subscriptions",
-    "logout": "Log out"
+    "logout": "Log out",
+    "adminTools": "Admin tools"
   },
   "error": {
     "title": "Something went wrong",
@@ -41,5 +43,11 @@
     "uk": "Українська",
     "enShort": "EN",
     "ukShort": "UA"
+  },
+  "tabs": {
+    "events": "Events",
+    "myEvents": "My events",
+    "myBookings": "Bookings",
+    "profile": "Profile"
   }
 }

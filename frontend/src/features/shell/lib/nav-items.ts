@@ -8,6 +8,7 @@ export const NAV_ITEMS = [
   { to: "/favorites", labelKey: "shell.nav.favorites", isMemberOnly: true, isAdminOnly: false },
   { to: "/moderation", labelKey: "shell.nav.moderation", isMemberOnly: true, isAdminOnly: true },
   { to: "/reports", labelKey: "shell.nav.reports", isMemberOnly: true, isAdminOnly: true },
+  { to: "/admin-tools", labelKey: "shell.nav.adminTools", isMemberOnly: true, isAdminOnly: true },
 ] as const satisfies readonly {
   to: string;
   labelKey: TranslationKey;
@@ -17,10 +18,10 @@ export const NAV_ITEMS = [
 
 export type NavItem = (typeof NAV_ITEMS)[number];
 
-/** Phone bottom tabs; Favorites lives in the Profile tab there. */
+/** Phone bottom tabs (short labels: four share a 320 px row); Favorites lives in Profile there. */
 export const TAB_BAR_ITEMS = [
-  { to: "/events", labelKey: "shell.nav.events", icon: Compass },
-  { to: "/my-events", labelKey: "shell.nav.myEvents", icon: CalendarCheck },
-  { to: "/my-bookings", labelKey: "shell.nav.myBookings", icon: ReceiptText },
-  { to: "/profile", labelKey: "shell.nav.profile", icon: UserRound },
+  { to: "/events", labelKey: "shell.tabs.events", icon: Compass },
+  { to: "/my-events", labelKey: "shell.tabs.myEvents", icon: CalendarCheck },
+  { to: "/my-bookings", labelKey: "shell.tabs.myBookings", icon: ReceiptText },
+  { to: "/profile", labelKey: "shell.tabs.profile", icon: UserRound },
 ] as const satisfies readonly { to: string; labelKey: TranslationKey; icon: LucideIcon }[];

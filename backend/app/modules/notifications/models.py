@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import (
@@ -10,6 +11,7 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
     false,
@@ -96,3 +98,54 @@ class PushDevice(Base, UUIDMixin, TimestampMixin):
         ),
         nullable=False,
     )
+
+
+class DeliveryStatus(StrEnum):
+    PENDING = "Pending"
+    SENT = "Sent"
+    FAILED = "Failed"
+
+
+class NotificationDelivery(Base, UUIDMixin, TimestampMixin):
+    """Per-device push delivery queue with SRS 3.2.14 / 3.8.1.15 retry tracking."""
+
+    __tablename__ = "notification_deliveries"
+    __table_args__ = (
+        Index(
+            "ix_notification_deliveries_pending_next",
+            "status",
+            "next_attempt_at",
+            postgresql_where=text("status = 'Pending'"),
+        ),
+    )
+
+    notification_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("notifications.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    device_registration_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("push_devices.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    status: Mapped[DeliveryStatus] = mapped_column(
+        Enum(
+            DeliveryStatus,
+            name="delivery_status",
+            native_enum=False,
+            length=16,
+            values_callable=lambda enum: [item.value for item in enum],
+        ),
+        default=DeliveryStatus.PENDING,
+        server_default=DeliveryStatus.PENDING.value,
+        nullable=False,
+    )
+    attempts: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
+    next_attempt_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    push_copy: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)

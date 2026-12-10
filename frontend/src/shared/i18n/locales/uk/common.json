@@ -1,7 +1,6 @@
 {
   "brand": "YupiBoard",
   "optional": "Необов'язково",
-  "readOnly": "Лише для читання",
   "requiredFields": "* Обов'язкові поля",
   "notProvided": "—",
   "showPassword": "Показати пароль",

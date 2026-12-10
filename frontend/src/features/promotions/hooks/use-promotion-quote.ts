@@ -10,13 +10,15 @@ export type QuoteState =
   | { status: "error"; messageKey: TranslationKey }
   | { status: "success"; quote: PromotionQuote };
 
-const QUOTE_ERROR_KEYS = {
-  409: "promotions.dialog.alreadyUntilStart",
-  422: "promotions.dialog.invalidDays",
-} as const satisfies Record<number, TranslationKey>;
-
-/** Prices the chosen number of days; stays idle while the form holds no valid number. */
-export function usePromotionQuote(eventId: string, days: number | null): QuoteState {
+/**
+ * Prices the chosen number of days; stays idle while the form holds no valid number.
+ * `conflictKey` explains a 409: the promotion already reaches its limit.
+ */
+export function usePromotionQuote(
+  eventId: string,
+  days: number | null,
+  conflictKey: TranslationKey,
+): QuoteState {
   const query = useQuery({
     ...promotionQuoteQueryOptions(eventId, days ?? 0),
     enabled: days !== null,
@@ -27,7 +29,10 @@ export function usePromotionQuote(eventId: string, days: number | null): QuoteSt
   if (query.isError) {
     return {
       status: "error",
-      messageKey: getApiErrorKey(query.error, "promotions.dialog.quoteFailed", QUOTE_ERROR_KEYS),
+      messageKey: getApiErrorKey(query.error, "promotions.dialog.quoteFailed", {
+        409: conflictKey,
+        422: "promotions.dialog.invalidDays",
+      }),
     };
   }
   if (!query.data) return { status: "pending" };

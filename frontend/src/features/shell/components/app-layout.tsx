@@ -4,7 +4,8 @@ import { AppToaster } from "@/shared/components/app-toaster";
 import { OfflineBanner } from "@/shared/components/offline-banner";
 import { Footer } from "@/shared/layout/footer";
 import { cn } from "@/shared/lib/cn";
-import { useCurrentUser } from "@/features/auth";
+import { EmailVerificationBanner, TermsReacceptModal, useCurrentUser } from "@/features/auth";
+import { MaintenanceBanner } from "@/features/maintenance";
 import { usePushRegistration } from "@/features/notifications";
 import { AppHeader } from "@/features/shell/components/app-header";
 import { MobileTabBar } from "@/features/shell/components/mobile-tab-bar";
@@ -35,11 +36,14 @@ export function AppLayout() {
         <AppHeader className={layout === "immersive" ? "max-desktop:hidden" : undefined} />
       )}
       <OfflineBanner />
+      <MaintenanceBanner />
+      <EmailVerificationBanner />
       <main className="w-full flex-1 pb-bottom-bar">
         <Outlet />
       </main>
       {hasChrome && <Footer className="max-desktop:hidden" copyright={t("shell.copyright")} />}
       {hasTabBar && <MobileTabBar />}
+      <TermsReacceptModal />
       <AppToaster />
     </div>
   );

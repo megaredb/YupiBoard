@@ -6,6 +6,10 @@ apply plugin: 'com.android.application'
 // A Gradle property wins for one-off builds: gradlew assembleRelease -PappLinkHost=example.com
 def appLinkHost = {
     if (project.hasProperty('appLinkHost')) return project.property('appLinkHost')
+    def envUrl = System.getenv('VITE_PUBLIC_WEB_URL')
+    if (envUrl != null && !envUrl.trim().isEmpty()) {
+        return new URI(envUrl.trim()).host
+    }
     def env = rootProject.file('../../.env')
     def line = env.exists() ? env.readLines().find { it.trim().startsWith('VITE_PUBLIC_WEB_URL=') } : null
     if (line == null) {

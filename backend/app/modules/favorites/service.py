@@ -2,6 +2,7 @@ import uuid
 from typing import Literal
 
 from app.core.exceptions import ConflictException, NotFoundException
+from app.modules.events.models import EventStatus
 from app.modules.events.repository import EventRepository
 from app.modules.events.service import EventService
 from app.modules.favorites.repository import FavoriteRepository
@@ -16,8 +17,8 @@ class FavoriteService:
 
     async def add(self, user_id: uuid.UUID, event_id: uuid.UUID) -> None:
         event = await self.event_repo.get_by_id_with_organizer(event_id)
-        if event is None:
-            raise NotFoundException("Event not found")
+        if event is None or event.status != EventStatus.PUBLISHED:
+            raise NotFoundException("Event is not available")
         if await self.favorite_repo.get(user_id, event_id):
             raise ConflictException("Event is already in favorites")
         await self.favorite_repo.add(user_id, event_id)

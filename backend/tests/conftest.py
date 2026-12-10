@@ -1,5 +1,6 @@
 import uuid
 from collections.abc import AsyncGenerator
+from datetime import UTC, datetime
 
 import pytest
 import pytest_asyncio
@@ -86,6 +87,7 @@ async def create_mock_user(db_session: AsyncSession):
         avatar_url: str | None = None,
         banner_url: str | None = None,
         bio: str | None = None,
+        terms_version: str | None = settings.CURRENT_TERMS_VERSION,
     ) -> tuple[User, str]:
         repo = UserRepository(db_session)
         user_email = email or f"mock_{uuid.uuid7().hex}@example.com"
@@ -106,6 +108,8 @@ async def create_mock_user(db_session: AsyncSession):
             avatar_url=avatar_url,
             banner_url=banner_url,
             bio=bio,
+            terms_version=terms_version,
+            terms_accepted_at=datetime.now(UTC) if terms_version else None,
         )
         await db_session.commit()
         await db_session.refresh(user)

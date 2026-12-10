@@ -1,52 +1,54 @@
+# Standalone single-subdomain production / QA staging stack.
+#
+# Usage:
+#   ./scripts/deploy.sh
+#   docker compose -f compose.prod.yml up -d --build
+#
+# All HTTP traffic enters through `frontend` (bound to 127.0.0.1:${APP_PORT:-8088}:80),
+# which serves the SPA and proxies /api/, /media/, /share/, and optional /mailpit/ internally.
+# Terminate TLS with your existing VPS Nginx reverse proxy (see deploy/nginx-host.conf.example).
+
 services:
   db:
+    image: postgres:18
     restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     networks:
       - internal
 
   redis:
+    image: redis:8-alpine
     restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     networks:
       - internal
 
-  traefik:
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - traefik_letsencrypt:/letsencrypt
-    command:
-      - "--entrypoints.web.address=:80"
-      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
-      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
-      - "--entrypoints.web.http.redirections.entrypoint.permanent=true"
-      - "--entrypoints.websecure.address=:443"
-      - "--entrypoints.websecure.http.tls=true"
-      - "--entrypoints.websecure.http.tls.certresolver=letsencrypt"
-      - "--certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL}"
-      - "--certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json"
-      - "--certificatesresolvers.letsencrypt.acme.httpchallenge=true"
-      - "--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web"
-      - "--providers.docker=true"
-      - "--providers.docker.exposedbydefault=false"
-      - "--providers.docker.network=yupiboard_edge"
-      - "--api.dashboard=false"
-      - "--log.level=INFO"
-      - "--accesslog=true"
-    labels:
-      - "traefik.enable=false"
-    networks:
-      - edge
-
   migrate:
+    image: yupiboard-backend:latest
     build:
       context: ./backend
       dockerfile: Dockerfile
     command: ["alembic", "upgrade", "head"]
     restart: "no"
     env_file:
-      - .env
+      - ${ENV_FILE:-.env}
     environment:
       POSTGRES_SERVER: db
       POSTGRES_PORT: 5432
@@ -58,12 +60,13 @@ services:
       - internal
 
   backend:
+    image: yupiboard-backend:latest
     build:
       context: ./backend
       dockerfile: Dockerfile
     restart: unless-stopped
     env_file:
-      - .env
+      - ${ENV_FILE:-.env}
     environment:
       ENVIRONMENT: production
       POSTGRES_SERVER: db
@@ -92,25 +95,12 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
-    labels:
-      - "traefik.enable=true"
-      - "traefik.docker.network=yupiboard_edge"
-      - "traefik.http.routers.api.rule=Host(`api.${DOMAIN}`)"
-      - "traefik.http.routers.api.entrypoints=websecure"
-      - "traefik.http.routers.api.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.api.service=backend"
-      - "traefik.http.routers.media.rule=Host(`${DOMAIN}`) && (PathPrefix(`/media`) || PathPrefix(`/share`))"
-      - "traefik.http.routers.media.entrypoints=websecure"
-      - "traefik.http.routers.media.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.media.priority=100"
-      - "traefik.http.routers.media.service=backend"
-      - "traefik.http.services.backend.loadbalancer.server.port=8080"
-      - "traefik.http.services.backend.loadbalancer.responseforwarding.flushinterval=100ms"
     networks:
-      - edge
+      - app
       - internal
 
   worker:
+    image: yupiboard-backend:latest
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -125,7 +115,7 @@ services:
       ]
     restart: unless-stopped
     env_file:
-      - .env
+      - ${ENV_FILE:-.env}
     environment:
       ENVIRONMENT: production
       POSTGRES_SERVER: db
@@ -142,13 +132,14 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    labels:
-      - "traefik.enable=false"
+      backend:
+        condition: service_healthy
     networks:
-      - edge
+      - app
       - internal
 
   scheduler:
+    image: yupiboard-backend:latest
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -163,7 +154,7 @@ services:
       ]
     restart: unless-stopped
     env_file:
-      - .env
+      - ${ENV_FILE:-.env}
     environment:
       ENVIRONMENT: production
       POSTGRES_SERVER: db
@@ -176,10 +167,26 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    labels:
-      - "traefik.enable=false"
+      backend:
+        condition: service_healthy
     networks:
-      - edge
+      - app
+      - internal
+
+  # Optional QA fake SMTP inbox (enable via COMPOSE_PROFILES=mailpit in .env).
+  # Accessible at https://${DOMAIN}/mailpit/ with Basic Auth via MAILPIT_UI_AUTH.
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["mailpit"]
+    restart: unless-stopped
+    environment:
+      MP_WEBROOT: /mailpit
+      MP_UI_AUTH: ${MAILPIT_UI_AUTH:-}
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+      MP_MAX_MESSAGES: "500"
+    networks:
+      - app
       - internal
 
   frontend:
@@ -187,30 +194,26 @@ services:
       context: .
       dockerfile: frontend/Dockerfile
       args:
-        VITE_API_BASE_URL: https://api.${DOMAIN}
+        VITE_API_BASE_URL: https://${DOMAIN}
         VITE_PUBLIC_WEB_URL: https://${DOMAIN}
-        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+        ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-8088}:80"
     depends_on:
       backend:
         condition: service_healthy
-    labels:
-      - "traefik.enable=true"
-      - "traefik.docker.network=yupiboard_edge"
-      - "traefik.http.routers.frontend.rule=Host(`${DOMAIN}`)"
-      - "traefik.http.routers.frontend.entrypoints=websecure"
-      - "traefik.http.routers.frontend.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.frontend.priority=10"
-      - "traefik.http.services.frontend.loadbalancer.server.port=80"
     networks:
-      - edge
+      - app
 
 networks:
-  edge:
-    name: yupiboard_edge
+  app:
+    name: yupiboard_app
   internal:
     internal: true
 
 volumes:
-  traefik_letsencrypt:
+  postgres_data:
+  redis_data:
   media_data:

@@ -9,6 +9,8 @@ interface NumberStepperProps {
   max: number;
   decreaseLabel: string;
   increaseLabel: string;
+  /** Shows the value against its upper bound, e.g. `3/16`. */
+  showMax?: boolean;
   "aria-describedby"?: string;
   "aria-invalid"?: boolean;
 }
@@ -21,10 +23,12 @@ export function NumberStepper({
   max,
   decreaseLabel,
   increaseLabel,
+  showMax = false,
   ...aria
 }: NumberStepperProps) {
   const handleDecrease = () => onChange(Math.max(min, value - 1));
   const handleIncrease = () => onChange(Math.min(max, value + 1));
+  const displayValue = showMax ? `${value}/${max}` : value;
 
   return (
     <div className="flex h-10 items-center justify-between rounded-lg border border-input bg-transparent px-1.5">
@@ -41,7 +45,7 @@ export function NumberStepper({
       </Button>
 
       <output id={id} {...aria} className="text-sm font-medium tabular-nums">
-        {value}
+        {displayValue}
       </output>
 
       <Button

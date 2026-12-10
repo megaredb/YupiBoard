@@ -16,6 +16,7 @@ certs/*
 .env
 *firebase-adminsdk*.json
 secrets/
+compose.proxy.override.yml
 
 # Logs
 logs

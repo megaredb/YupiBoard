@@ -1,8 +1,14 @@
+import asyncio
 import logging
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
+
+from google.auth.exceptions import GoogleAuthError
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token as google_id_token
+from sqlalchemy import update
 
 from app.core.config import settings
 from app.core.exceptions import (
@@ -192,54 +198,131 @@ class UserService:
                 user.email, normalized_email
             )
 
-    async def delete(self, user: User, *, force_cancel_events: bool = False) -> None:
+    async def _verify_deletion_credentials(
+        self,
+        user: User,
+        *,
+        password: str | None = None,
+        google_token: str | None = None,
+    ) -> None:
+        if password is not None:
+            if user.hashed_password is None:
+                raise BadRequestException(
+                    "This account has no password; confirm deletion with Google sign-in"
+                )
+            try:
+                is_valid = verify_password(password, user.hashed_password)
+            except Exception:  # noqa: BLE001
+                is_valid = False
+            if not is_valid:
+                raise BadRequestException("Invalid password")
+            return
+
+        if google_token is not None:
+            if not settings.GOOGLE_CLIENT_ID:
+                raise BadRequestException(
+                    "Google authentication is not configured on the server"
+                )
+            try:
+                req = google_requests.Request()
+                claims = await asyncio.to_thread(
+                    google_id_token.verify_oauth2_token,
+                    google_token,
+                    req,
+                    settings.GOOGLE_CLIENT_ID,
+                )
+            except (ValueError, GoogleAuthError) as exc:
+                raise BadRequestException(
+                    f"Failed to verify Google credentials: {exc}"
+                ) from exc
+            if (
+                claims.get("sub") != user.google_sub
+                and (claims.get("email") or "").strip().lower() != user.email.lower()
+            ):
+                raise BadRequestException("Google account does not match your account")
+
+    async def delete(
+        self,
+        user: User,
+        *,
+        force_cancel_events: bool = False,
+        password: str | None = None,
+        google_token: str | None = None,
+    ) -> None:
+        if not force_cancel_events and (
+            password is not None or google_token is not None
+        ):
+            await self._verify_deletion_credentials(
+                user, password=password, google_token=google_token
+            )
+
+        now = datetime.now(UTC)
+        # SRS V1.4 (3.2.3.3.4 / BR-19): refuse self-deletion while user organizes or takes
+        # part in a started event whose 48h attendance deadline has not passed.
+        if not force_cancel_events:
+            has_started_org = (
+                await self.event_repo.has_started_event_in_attendance_window(
+                    user.id, now
+                )
+                if self.event_repo is not None
+                else False
+            )
+            has_started_player = (
+                await self.booking_repo.has_started_booking_in_attendance_window(
+                    user.id, now
+                )
+                if self.booking_repo is not None
+                else False
+            )
+            if has_started_org or has_started_player:
+                raise ConflictException(
+                    "You cannot delete the account while you organize or take part in "
+                    "an event that has started and whose attendance deadline has not passed"
+                )
+
         if self.event_repo is not None:
-            active_events = await self.event_repo.list_active_for_organizer(user.id)
-            if active_events:
-                if not force_cancel_events:
-                    raise ConflictException(
-                        "Cannot delete account while you have active or upcoming "
-                        "organized events. Please cancel or complete them first."
+            cancellable_events = await self.event_repo.lock_cancellable_for_organizer(
+                user.id, now
+            )
+            for event in cancellable_events:
+                recipient_ids = await self.event_repo.get_active_booking_user_ids(
+                    event.id
+                )
+                cancelled_event = await self.event_repo.cancel_event(event)
+                if self.notification_service is not None and recipient_ids:
+                    await self.notification_service.notify_many(
+                        [
+                            NotificationCreate(
+                                user_id=recipient_id,
+                                notification_type=NotificationType.EVENT_CANCELLED,
+                                title="Event Cancelled",
+                                message=(
+                                    f"The event {event.title} has been cancelled."
+                                ),
+                                metadata_payload={"event_id": str(event.id)},
+                                push_copy=PushCopy(
+                                    variant=PushVariant.EVENT_CANCELLED_BY_ACCOUNT_DELETION,
+                                    params={"event": event.title},
+                                ),
+                            )
+                            for recipient_id in recipient_ids
+                        ]
                     )
-                for event in active_events:
-                    recipient_ids = await self.event_repo.get_active_booking_user_ids(
-                        event.id
-                    )
-                    cancelled_event = await self.event_repo.cancel_event(event)
-                    if self.notification_service is not None and recipient_ids:
-                        await self.notification_service.notify_many(
-                            [
-                                NotificationCreate(
-                                    user_id=recipient_id,
-                                    notification_type=NotificationType.EVENT_CANCELLED,
-                                    title="Event Cancelled",
-                                    message=(
-                                        f"The event {event.title} has been cancelled."
-                                    ),
-                                    metadata_payload={"event_id": str(event.id)},
-                                    push_copy=PushCopy(
-                                        variant=PushVariant.EVENT_CANCELLED_BY_ACCOUNT_DELETION,
-                                        params={"event": event.title},
-                                    ),
-                                )
-                                for recipient_id in recipient_ids
-                            ]
-                        )
-                    await self.realtime.publish_event_update(
-                        event.id,
-                        "event.updated",
-                        {
-                            "event_id": str(event.id),
-                            "status": cancelled_event.status.value,
-                            "current_confirmed": cancelled_event.current_confirmed,
-                            "available_seats": max(
-                                0,
-                                cancelled_event.max_players
-                                - cancelled_event.current_confirmed,
-                            ),
-                            "is_verified": cancelled_event.is_verified,
-                        },
-                    )
+                await self.realtime.publish_event_update(
+                    event.id,
+                    "event.updated",
+                    {
+                        "event_id": str(event.id),
+                        "status": cancelled_event.status.value,
+                        "current_confirmed": cancelled_event.current_confirmed,
+                        "available_seats": max(
+                            0,
+                            cancelled_event.max_players
+                            - cancelled_event.current_confirmed,
+                        ),
+                        "is_verified": cancelled_event.is_verified,
+                    },
+                )
 
         if self.booking_repo is not None and self.booking_service is not None:
             upcoming_bookings = await self.booking_repo.list_active_upcoming_for_user(
@@ -247,6 +330,22 @@ class UserService:
             )
             for booking in upcoming_bookings:
                 await self.booking_service.cancel_for_player(booking.event_id, user.id)
+
+        # SRS 3.8.4.2: anonymize free text authored by the deleted user.
+        from app.modules.moderation.models import Complaint
+
+        await self.user_repo.session.execute(
+            update(Complaint)
+            .where(Complaint.author_id == user.id)
+            .values(reason="[removed]")
+        )
+        event_photos_to_delete: list[str] = []
+        if self.event_repo is not None:
+            event_photos_to_delete = (
+                await self.event_repo.anonymize_past_events_for_deleted_organizer(
+                    user.id
+                )
+            )
 
         if self.token_repo is not None:
             await self.token_repo.revoke_all_for_user(user.id)
@@ -262,7 +361,11 @@ class UserService:
             await self.subscription_repo.delete_all_for_user(user.id)
 
         if self.storage is not None:
-            for media_url in (user.avatar_url, user.banner_url):
+            for media_url in (
+                user.avatar_url,
+                user.banner_url,
+                *event_photos_to_delete,
+            ):
                 if media_url:
                     try:
                         await self.storage.delete(media_url)

@@ -130,5 +130,69 @@
       "submit": "Search"
     },
     "summary": "Showing {{from}}–{{to}} of {{total}} reports"
+  },
+  "adminTools": {
+    "pageTitle": "Admin tools",
+    "title": "Admin tools",
+    "description": "Manage scheduled maintenance notices and review administrative audit logs."
+  },
+  "banDialog": {
+    "trigger": "Ban user (30d)",
+    "title": "Ban user for 30 days?",
+    "description": "The user's active sessions, upcoming bookings, and unstarted events will be cancelled immediately.",
+    "reasonLabel": "Reason",
+    "reasonPlaceholder": "Describe the rule violation…",
+    "confirm": "Ban user",
+    "success": "User has been banned for 30 days.",
+    "cannotBanAdmin": "Administrator accounts cannot be banned.",
+    "userNotFound": "User was not found.",
+    "failed": "Could not ban this user. Please try again."
+  },
+  "auditLogs": {
+    "title": "Audit log",
+    "description": "Recent administrative moderation and ban actions.",
+    "empty": "No audit log entries yet.",
+    "pageIndicator": "{{page}} / {{total}}",
+    "loadFailed": "Could not load audit logs.",
+    "actions": {
+      "eventApproved": "Event approved",
+      "eventRejected": "Event rejected",
+      "eventAutoRejected": "Event auto-rejected",
+      "userViolationRecorded": "Violation recorded",
+      "userAutoBanned": "User auto-banned",
+      "userAutoUnbanned": "User auto-unbanned",
+      "userBanned": "User banned",
+      "banExpired": "Ban expired",
+      "complaintResolved": "Report resolved",
+      "userDeleted": "User deleted"
+    },
+    "targets": {
+      "event": "Event",
+      "user": "User",
+      "complaint": "Report"
+    }
+  },
+  "maintenance": {
+    "title": "Maintenance notices",
+    "description": "Schedule a public banner to inform users about upcoming maintenance windows.",
+    "titleLabel": "Title",
+    "messageLabel": "Message",
+    "startsAtLabel": "Starts at",
+    "endsAtLabel": "Ends at",
+    "createAction": "Publish notice",
+    "empty": "No maintenance notices scheduled.",
+    "active": "Active",
+    "inactive": "Inactive",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "delete": "Delete notice",
+    "created": "Maintenance notice published",
+    "updated": "Maintenance notice updated",
+    "deleted": "Maintenance notice deleted",
+    "createFailed": "Could not create maintenance notice.",
+    "updateFailed": "Could not update maintenance notice.",
+    "deleteFailed": "Could not delete maintenance notice.",
+    "windowRange": "{{start}} — {{end}}",
+    "loadFailed": "Could not load maintenance notices."
   }
 }

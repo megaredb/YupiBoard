@@ -11,7 +11,7 @@ COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --frozen --no-install-project --no-dev
 
 COPY backend/app ./app
-RUN uv run python -m app.scripts.export_openapi -o /tmp/openapi.json
+RUN uv run --no-dev python -m app.scripts.export_openapi -o /tmp/openapi.json
 
 
 # Stage 2: Generate Orval API client and build Vite SPA bundle
@@ -36,10 +36,12 @@ COPY --from=openapi /tmp/openapi.json ./frontend/openapi/openapi.json
 ARG VITE_API_BASE_URL
 ARG VITE_PUBLIC_WEB_URL
 ARG VITE_GOOGLE_CLIENT_ID=""
+ARG ANDROID_CERT_SHA256=""
 
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
     VITE_PUBLIC_WEB_URL=$VITE_PUBLIC_WEB_URL \
-    VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
+    VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID \
+    ANDROID_CERT_SHA256=$ANDROID_CERT_SHA256
 
 RUN pnpm --filter frontend run generate:api && pnpm --filter frontend run build
 

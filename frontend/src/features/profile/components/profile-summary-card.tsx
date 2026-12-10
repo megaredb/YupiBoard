@@ -23,7 +23,7 @@ function PublicProfileMiddleColumn({ user }: { user: UserPublicRead }) {
   const notProvided = t("common.notProvided");
 
   return (
-    <div className="space-y-2.5 text-center sm:text-left desktop:col-span-4">
+    <div className="min-w-0 space-y-2.5 text-center sm:text-left desktop:col-span-3">
       <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground sm:text-sm">
         {user.bio ?? notProvided}
       </p>
@@ -58,7 +58,8 @@ export function ProfileSummaryCard({
           <div
             className={cn(
               "flex flex-col items-center gap-4 sm:flex-row",
-              showCity && "desktop:col-span-4",
+              // Wide enough for the avatar plus the follow / ban buttons in either language.
+              showCity && "min-w-0 desktop:col-span-5",
             )}
           >
             {avatar}
@@ -84,7 +85,10 @@ export function ProfileSummaryCard({
           {showCity && <PublicProfileMiddleColumn user={user} />}
 
           <div
-            className={cn("grid grid-cols-2 gap-3", showCity ? "desktop:col-span-4" : "sm:flex")}
+            className={cn(
+              "grid grid-cols-2 gap-3",
+              showCity ? "min-w-0 desktop:col-span-4" : "sm:flex",
+            )}
           >
             <RatingTile
               label={t("profile.playerRating")}

@@ -35,6 +35,7 @@ from app.modules.payments.exceptions import (
     PaymentProviderUnavailableError,
 )
 from app.modules.promotions.models import PromotionStatus, PromotionTransaction
+from app.modules.promotions.schemas import MAX_PROMOTION_DAYS
 from app.modules.promotions.service import PromotionService, paid_days
 from app.modules.users.models import User
 
@@ -248,7 +249,38 @@ async def test_quote_rejects_promotion_already_reaching_event_start() -> None:
     event.promoted_to_datetime = event.start_datetime
     service, *_ = _service(event=event)
 
-    with pytest.raises(ConflictException, match="already promoted"):
+    with pytest.raises(ConflictException, match="until it starts"):
+        await service.quote(event.id, user, 1)
+
+
+@pytest.mark.asyncio
+async def test_quote_caps_extension_at_sixteen_day_horizon() -> None:
+    user = _user()
+    before = datetime.now(UTC)
+    current_end = before + timedelta(days=10)
+    event = _event(user, starts_in=timedelta(days=40), promoted_to=current_end)
+    service, *_ = _service(event=event)
+
+    quote = await service.quote(event.id, user, MAX_PROMOTION_DAYS)
+
+    after = datetime.now(UTC)
+    assert quote.promoted_from == current_end
+    assert before + timedelta(days=16) <= quote.promoted_until
+    assert quote.promoted_until <= after + timedelta(days=16)
+    assert quote.days == 6
+
+
+@pytest.mark.asyncio
+async def test_quote_rejects_promotion_already_reaching_horizon() -> None:
+    user = _user()
+    event = _event(
+        user,
+        starts_in=timedelta(days=40),
+        promoted_to=datetime.now(UTC) + timedelta(days=16, minutes=1),
+    )
+    service, *_ = _service(event=event)
+
+    with pytest.raises(ConflictException, match="maximum 16 days"):
         await service.quote(event.id, user, 1)
 
 

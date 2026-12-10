@@ -357,6 +357,8 @@ async def _create_users(session: AsyncSession, now: datetime) -> dict[str, User]
             bio=spec.bio,
             contact_info=spec.contact_info,
             profile_completed_at=now - 30 * DAY if spec.is_profile_complete else None,
+            terms_version=settings.CURRENT_TERMS_VERSION,
+            terms_accepted_at=now - 30 * DAY,
             is_verified=spec.is_verified,
             is_superuser=spec.is_superuser,
             status=spec.status,

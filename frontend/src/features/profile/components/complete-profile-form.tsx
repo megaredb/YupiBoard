@@ -1,4 +1,4 @@
-import { Controller, FormProvider } from "react-hook-form";
+import { Controller, FormProvider, useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import type { UserRead } from "@/shared/api/generated/model";
 import { CheckboxField } from "@/shared/components/checkbox-field";
@@ -25,6 +25,48 @@ interface CompleteProfileFormProps {
 
 const SERVER_FIELDS = ["first_name", "last_name", "city", "contact_info"] as const;
 
+function CompleteProfileConsentFields({ isPending }: { isPending: boolean }) {
+  const { t } = useTranslation();
+  const fieldError = useFieldError();
+  const {
+    control,
+    formState: { errors },
+  } = useFormContext<CompleteProfileFormValues>();
+
+  return (
+    <>
+      <Controller
+        control={control}
+        name="isAdult"
+        render={({ field }) => (
+          <CheckboxField
+            label={t("auth.register.ageConfirm")}
+            isChecked={field.value}
+            onCheckedChange={field.onChange}
+            isRequired
+            error={fieldError(errors.isAdult?.message)}
+            isDisabled={isPending}
+          />
+        )}
+      />
+      <Controller
+        control={control}
+        name="acceptedTerms"
+        render={({ field }) => (
+          <CheckboxField
+            label={<TermsConsentLabel />}
+            isChecked={field.value}
+            onCheckedChange={field.onChange}
+            isRequired
+            error={fieldError(errors.acceptedTerms?.message)}
+            isDisabled={isPending}
+          />
+        )}
+      />
+    </>
+  );
+}
+
 export function CompleteProfileForm({ user, isPending, onSubmit }: CompleteProfileFormProps) {
   const { t } = useTranslation();
   const fieldError = useFieldError();
@@ -35,6 +77,7 @@ export function CompleteProfileForm({ user, isPending, onSubmit }: CompleteProfi
       last_name: user.last_name ?? "",
       city: user.city ?? "",
       contact_info: user.contact_info ?? "",
+      isAdult: isAlreadyAccepted,
       acceptedTerms: isAlreadyAccepted,
     },
   });
@@ -57,22 +100,7 @@ export function CompleteProfileForm({ user, isPending, onSubmit }: CompleteProfi
           disabled={isPending}
           {...form.register("contact_info")}
         />
-        {!isAlreadyAccepted && (
-          <Controller
-            control={form.control}
-            name="acceptedTerms"
-            render={({ field }) => (
-              <CheckboxField
-                label={<TermsConsentLabel />}
-                isChecked={field.value}
-                onCheckedChange={field.onChange}
-                isRequired
-                error={fieldError(errors.acceptedTerms?.message)}
-                isDisabled={isPending}
-              />
-            )}
-          />
-        )}
+        {!isAlreadyAccepted && <CompleteProfileConsentFields isPending={isPending} />}
         <Button type="submit" size="xl" className="mt-2 w-full text-sm" isLoading={isPending}>
           {t("profile.complete.submit")}
         </Button>

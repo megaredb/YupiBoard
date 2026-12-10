@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { isAccountBannedError } from "@/shared/api/errors";
+import { getAccountBannedUntil, isAccountBannedError } from "@/shared/api/errors";
 import type { TokenResponse, UserRead } from "@/shared/api/generated/model";
 import { AccountBannedError, startSession } from "@/features/auth/api/session-lifecycle";
 import { getHomePath } from "@/features/auth/lib/home-path";
@@ -27,7 +27,8 @@ export function useSignInMutation<TVariables>(
     },
     onError: (error) => {
       if (isBannedSignInError(error)) {
-        void navigate({ to: "/banned", search: { source: "login" } });
+        const until = getAccountBannedUntil(error) ?? undefined;
+        void navigate({ to: "/banned", search: { source: "login", until } });
       }
     },
   });

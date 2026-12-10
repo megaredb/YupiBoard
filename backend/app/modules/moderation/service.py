@@ -1,5 +1,6 @@
 import logging
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 from app.core.exceptions import ConflictException, NotFoundException
@@ -90,6 +91,21 @@ class ModerationService:
         if event.status != EventStatus.ON_MODERATION:
             raise ConflictException("Event has already been reviewed")
 
+        now = datetime.now(UTC)
+        if event.start_datetime <= now:
+            reason = "The event start time has passed"
+            await self._reject_start_passed(
+                event,
+                reason=reason,
+                admin_id=admin.id,
+                action_type=AuditActionType.EVENT_REJECTED,
+                now=now,
+            )
+            # Keep the rejection although the request fails (SRS 3.2.6 / BR-22).
+            await self.event_repo.session.commit()
+            await self._publish_rejected(event)
+            raise ConflictException(reason)
+
         await self.event_repo.update(
             event,
             exclude_none=False,
@@ -97,7 +113,7 @@ class ModerationService:
             is_verified=True,
             rejection_reason=None,
             moderated_by_id=admin.id,
-            moderated_at=datetime.now(UTC),
+            moderated_at=now,
         )
         await self.audit_repo.create_log(
             admin_id=admin.id,
@@ -139,6 +155,81 @@ class ModerationService:
         )
         reloaded = await self.event_repo.get_by_id_with_organizer(event.id)
         return self._event_serializer.serialize_event(reloaded or event)
+
+    async def reject_expired_moderation_events(
+        self, at: datetime | None = None
+    ) -> list[Event]:
+        """Auto-reject On_Moderation events once start_datetime is reached (SRS 3.2.6.3.5).
+
+        Returns the rejected events; the caller publishes them with `publish_rejections`
+        once the transaction has committed.
+        """
+        now = at or datetime.now(UTC)
+        expired = list(await self.event_repo.lock_expired_on_moderation(now))
+        for event in expired:
+            await self._reject_start_passed(
+                event,
+                reason="Start time passed before moderation",
+                admin_id=None,
+                action_type=AuditActionType.EVENT_AUTO_REJECTED,
+                now=now,
+            )
+        return expired
+
+    async def publish_rejections(self, events: Sequence[Event]) -> None:
+        for event in events:
+            await self._publish_rejected(event)
+
+    async def _reject_start_passed(
+        self,
+        event: Event,
+        *,
+        reason: str,
+        admin_id: uuid.UUID | None,
+        action_type: AuditActionType,
+        now: datetime,
+    ) -> None:
+        await self.event_repo.update(
+            event,
+            exclude_none=False,
+            status=EventStatus.REJECTED,
+            is_verified=False,
+            rejection_reason=reason,
+            moderated_by_id=admin_id,
+            moderated_at=now,
+        )
+        await self.audit_repo.create_log(
+            admin_id=admin_id,
+            action_type=action_type,
+            target_entity="Event",
+            target_id=event.id,
+            justification_reason=reason,
+        )
+        if self.notification_service is not None:
+            await self.notification_service.notify(
+                NotificationCreate(
+                    user_id=event.organizer_id,
+                    notification_type=NotificationType.EVENT_REJECTED,
+                    title="Event Rejected",
+                    message=f"Your event {event.title} was rejected: {reason}",
+                    metadata_payload={"event_id": str(event.id), "reason": reason},
+                    dedup_key=f"EVENT_REJECTED_START_PASSED:{event.id}",
+                    push_copy=PushCopy(params={"event": event.title, "reason": reason}),
+                )
+            )
+
+    async def _publish_rejected(self, event: Event) -> None:
+        await self.realtime.publish_event_update(
+            event.id,
+            "event.updated",
+            {
+                "event_id": str(event.id),
+                "status": EventStatus.REJECTED.value,
+                "current_confirmed": event.current_confirmed,
+                "available_seats": max(0, event.max_players - event.current_confirmed),
+                "is_verified": False,
+            },
+        )
 
     async def _enqueue_follower_notifications(self, event_id: uuid.UUID) -> None:
         try:

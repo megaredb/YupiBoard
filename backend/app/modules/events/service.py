@@ -83,12 +83,8 @@ class EventService:
             if results:
                 return results[0].lat, results[0].lon, False
 
-        if center is not None:
-            return center[0], center[1], True
-
         raise BadRequestException(
-            "Could not determine coordinates for the given address; "
-            "please provide lat and lon"
+            "Unable to find this address, please check it or try again later"
         )
 
     async def _run_auto_moderation(
@@ -239,7 +235,8 @@ class EventService:
             current_user.id == event.organizer_id or current_user.is_superuser
         )
         if (
-            event.status in (EventStatus.ON_MODERATION, EventStatus.REJECTED)
+            event.status
+            in (EventStatus.ON_MODERATION, EventStatus.REJECTED, EventStatus.CANCELLED)
             and not is_privileged
         ):
             raise NotFoundException("Event not found")
@@ -480,6 +477,7 @@ class EventService:
         if self.notification_service is not None:
             recipient_ids = await self.event_repo.get_active_booking_user_ids(event.id)
         cancelled_event = await self.event_repo.cancel_event(event)
+        await self._expire_open_promotion_checkout(event.id)
         if self.notification_service is not None and recipient_ids:
             await self.notification_service.notify_many(
                 [
@@ -512,10 +510,23 @@ class EventService:
         ):
             raise BadRequestException("Only an ongoing event can be completed")
 
-        # Ending early moves end_datetime, so the 48h review window starts now.
+        # Ending early moves end_datetime, so the 48h attendance window starts now.
         await self.event_repo.update(
             event, status=EventStatus.COMPLETED, end_datetime=now
         )
+        if self.notification_service is not None:
+            from app.modules.events.repository import CompletedEventRow
+
+            await self._send_review_reminders(
+                [
+                    CompletedEventRow(
+                        id=event.id,
+                        organizer_id=event.organizer_id,
+                        title=event.title,
+                        end_datetime=now,
+                    )
+                ]
+            )
         reloaded = await self.event_repo.get_by_id_with_organizer(event.id)
         target_event = reloaded or event
         await self._publish_event_state(target_event)
@@ -740,3 +751,32 @@ class EventService:
             created_at=event.created_at,
             updated_at=event.updated_at,
         )
+
+    async def _expire_open_promotion_checkout(self, event_id: uuid.UUID) -> None:
+        """Best-effort expire an open Stripe checkout when an event is cancelled."""
+        from app.core.config import settings
+
+        if not settings.STRIPE_SECRET_KEY:
+            return
+        try:
+            from app.modules.payments.dependencies import get_stripe_client
+            from app.modules.promotions.models import PromotionStatus
+            from app.modules.promotions.repository import PromotionTransactionRepository
+
+            promo_repo = PromotionTransactionRepository(self.event_repo.session)
+            pending = await promo_repo.lock_pending_for_event(event_id)
+            if pending is None:
+                return
+            stripe_client = get_stripe_client()
+            session = await stripe_client.expire_checkout_session(
+                pending.payment_gateway_id
+            )
+            if session.status == "expired":
+                await promo_repo.update(pending, status=PromotionStatus.FAILED)
+        except Exception as exc:  # noqa: BLE001
+            # Never block event cancellation; webhook/reconciliation refunds if paid.
+            logger.warning(
+                "Could not expire pending promotion checkout for cancelled event %s: %s",
+                event_id,
+                exc,
+            )

@@ -81,11 +81,7 @@ async def test_delete_profile_blocked_with_active_events_and_cleans_up_after_can
     )
     await db_session.commit()
 
-    # 1. Organizer with active event is blocked (409 Conflict) per SRS 3.8.2.2
-    blocked_res = await async_client.delete("/api/v1/users/me", headers=org_headers)
-    assert blocked_res.status_code == 409
-
-    # 2. Player deletes their profile -> cancels booking, promotes waitlist, revokes tokens, clears PII
+    # 1. Player deletes their profile before event starts -> cancels booking, revokes tokens, clears PII
     p_del = await async_client.delete("/api/v1/users/me", headers=player_headers)
     assert p_del.status_code == 204
 
@@ -105,16 +101,16 @@ async def test_delete_profile_blocked_with_active_events_and_cleans_up_after_can
     assert player.bio is None
     assert player.banner_url is None
 
-    # 3. Organizer cancels event -> now can delete profile
-    cancel_res = await async_client.delete(
-        f"/api/v1/events/{event.id}", headers=org_headers
-    )
-    assert cancel_res.status_code == 204
-
+    # 2. SRS V1.4 (3.2.3.3.4 / BR-19): Organizer with a not-started event CAN delete profile
+    # (the not-started event is cancelled automatically and past/cancelled data is anonymized).
     org_del = await async_client.delete("/api/v1/users/me", headers=org_headers)
     assert org_del.status_code == 204
 
-    # Historical event shows "Deleted User" for organizer name
+    await db_session.refresh(event)
+    assert event.status == EventStatus.CANCELLED
+    assert event.address == "[removed]"
+    assert event.description == "[removed]"
+
+    # Cancelled events are not publicly visible to guests (SRS 3.2.7)
     ev_after = await async_client.get(f"/api/v1/events/{event.id}")
-    assert ev_after.status_code == 200
-    assert ev_after.json()["organizer"]["name"] == "Deleted User"
+    assert ev_after.status_code == 404

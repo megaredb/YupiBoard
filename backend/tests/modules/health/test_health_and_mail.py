@@ -33,7 +33,7 @@ async def test_health_check_database_error(async_client: AsyncClient) -> None:
     app.dependency_overrides[get_db] = override_failing_db
     try:
         res = await async_client.get("/api/v1/health")
-        assert res.status_code == 200
+        assert res.status_code == 503
         data = res.json()
         assert data["status"] == "degraded"
         assert "unhealthy" in data["database"]

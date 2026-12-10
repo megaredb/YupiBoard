@@ -1,6 +1,6 @@
 from decimal import Decimal
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BeforeValidator, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -50,9 +50,12 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "super-secret-dev-jwt-key-replace-in-production-min-32-chars-long"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
-    REFRESH_TOKEN_EXPIRE_DAYS: int = 30
-    EMAIL_RESET_TOKEN_EXPIRE_HOURS: int = 24
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 14
+    EMAIL_VERIFY_TOKEN_EXPIRE_HOURS: int = 24
+    EMAIL_RESET_TOKEN_EXPIRE_HOURS: int = 1
     EMAIL_CHANGE_TOKEN_EXPIRE_HOURS: int = 24
+    COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "strict"
+    CURRENT_TERMS_VERSION: str = "1.0"
 
     # Geocoding (Photon)
     GEOCODER_BASE_URL: str = "https://photon.komoot.io"

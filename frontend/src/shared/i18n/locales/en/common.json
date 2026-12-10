@@ -1,7 +1,6 @@
 {
   "brand": "YupiBoard",
   "optional": "Optional",
-  "readOnly": "Read-only",
   "requiredFields": "* Required fields",
   "notProvided": "—",
   "showPassword": "Show password",

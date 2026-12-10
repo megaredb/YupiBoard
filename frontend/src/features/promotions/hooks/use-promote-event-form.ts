@@ -6,9 +6,11 @@ import {
   type QuoteState,
 } from "@/features/promotions/hooks/use-promotion-quote";
 import { useStartPromotion } from "@/features/promotions/hooks/use-start-promotion";
+import { CANNOT_EXTEND_KEYS } from "@/features/promotions/lib/cannot-extend-keys";
 import {
   DEFAULT_PROMOTION_DAYS,
-  getMaxPromotionDays,
+  getPromotionWindow,
+  type PromotionLimit,
 } from "@/features/promotions/lib/promotion-period";
 import {
   createPromoteEventSchema,
@@ -18,6 +20,8 @@ import {
 interface PromoteEventForm {
   form: UseFormReturn<PromoteEventFormValues>;
   maxDays: number;
+  /** The bound the next purchase stops at; with `maxDays` 0 it is why nothing can be added. */
+  limit: PromotionLimit;
   quote: QuoteState;
   isPending: boolean;
   canPay: boolean;
@@ -25,7 +29,7 @@ interface PromoteEventForm {
 }
 
 export function usePromoteEventForm(event: EventRead): PromoteEventForm {
-  const maxDays = getMaxPromotionDays(event);
+  const { maxDays, limit } = getPromotionWindow(event);
   const schema = createPromoteEventSchema(maxDays);
   const form = useAppForm(schema, {
     defaultValues: { days: Math.min(DEFAULT_PROMOTION_DAYS, maxDays) },
@@ -33,12 +37,13 @@ export function usePromoteEventForm(event: EventRead): PromoteEventForm {
   const values = useWatch({ control: form.control });
   const parsed = schema.safeParse(values);
   const days = parsed.success ? parsed.data.days : null;
-  const quote = usePromotionQuote(event.id, days);
+  const quote = usePromotionQuote(event.id, days, CANNOT_EXTEND_KEYS[limit]);
   const checkout = useStartPromotion(event.id);
 
   return {
     form,
     maxDays,
+    limit,
     quote,
     isPending: checkout.isPending,
     canPay: quote.status === "success" && days !== null,

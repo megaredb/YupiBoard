@@ -15,15 +15,15 @@ export function MobileTabBar() {
     >
       <ul className="grid h-(--tab-bar-height) grid-cols-4">
         {TAB_BAR_ITEMS.map(({ to, labelKey, icon: Icon }) => (
-          <li key={to}>
+          <li key={to} className="min-w-0">
             <Link
               to={to}
               activeProps={ACTIVE_TAB}
               inactiveProps={INACTIVE_TAB}
-              className="flex h-full flex-col items-center justify-center gap-1 text-xs font-medium transition-colors"
+              className="flex h-full flex-col items-center justify-center gap-1 px-0.5 text-center text-xs leading-tight font-medium transition-colors"
             >
               <Icon aria-hidden className="size-5" />
-              {t(labelKey)}
+              <span className="max-w-full truncate tracking-tight">{t(labelKey)}</span>
             </Link>
           </li>
         ))}

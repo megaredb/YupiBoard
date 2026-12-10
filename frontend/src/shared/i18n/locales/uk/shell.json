@@ -6,16 +6,17 @@
   "login": "Увійти",
   "register": "Реєстрація",
   "backToEvents": "Усі події",
+  "maintenanceWindow": "({{start}} – {{end}})",
   "nav": {
     "label": "Головна навігація",
     "events": "Події",
     "myEvents": "Мої події",
     "myBookings": "Мої бронювання",
     "favorites": "Обране",
-    "profile": "Профіль",
     "moderation": "Модерація",
     "reports": "Скарги",
-    "userPages": "Сторінки користувача"
+    "adminTools": "Інструменти",
+    "userPages": "Мої сторінки"
   },
   "userMenu": {
     "open": "Відкрити меню користувача",
@@ -24,7 +25,8 @@
     "reports": "Скарги",
     "publicProfile": "Публічний профіль",
     "subscriptions": "Підписки",
-    "logout": "Вийти"
+    "logout": "Вийти",
+    "adminTools": "Інструменти адміністратора"
   },
   "error": {
     "title": "Щось пішло не так",
@@ -41,5 +43,11 @@
     "uk": "Українська",
     "enShort": "EN",
     "ukShort": "UA"
+  },
+  "tabs": {
+    "events": "Події",
+    "myEvents": "Мої події",
+    "myBookings": "Бронювання",
+    "profile": "Профіль"
   }
 }

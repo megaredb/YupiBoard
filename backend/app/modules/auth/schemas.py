@@ -29,6 +29,14 @@ class RefreshRequest(BaseModel):
     refresh_token: str | None = None
 
 
+class LogoutRequest(RefreshRequest):
+    push_token: str | None = None
+
+
+class TermsConfigResponse(BaseModel):
+    current_terms_version: str
+
+
 class GoogleAuthRequest(BaseModel):
     id_token: str
     terms_version: str | None = Field(default=None, max_length=20)

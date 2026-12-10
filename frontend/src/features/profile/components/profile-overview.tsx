@@ -8,16 +8,26 @@ import { ProfileDetails } from "@/features/profile/components/profile-details";
 interface ProfileOverviewProps {
   user: UserRead;
   onEdit: () => void;
+  onChangeEmail: () => void;
   onChangePassword: () => void;
 }
 
 /** View mode: account details inline on desktop; on phones behind a shortcut, in a sheet. */
-export function ProfileOverview({ user, onEdit, onChangePassword }: ProfileOverviewProps) {
+export function ProfileOverview({
+  user,
+  onEdit,
+  onChangeEmail,
+  onChangePassword,
+}: ProfileOverviewProps) {
   const [isDetailsSheetOpen, setDetailsSheetOpen] = useState(false);
   const handleOpenDetailsSheet = () => setDetailsSheetOpen(true);
   const handleEditFromSheet = () => {
     setDetailsSheetOpen(false);
     onEdit();
+  };
+  const handleChangeEmailFromSheet = () => {
+    setDetailsSheetOpen(false);
+    onChangeEmail();
   };
   const handleChangePasswordFromSheet = () => {
     setDetailsSheetOpen(false);
@@ -30,6 +40,7 @@ export function ProfileOverview({ user, onEdit, onChangePassword }: ProfileOverv
       <ProfileDetails
         user={user}
         onEdit={onEdit}
+        onChangeEmail={onChangeEmail}
         onChangePassword={onChangePassword}
         className="max-desktop:hidden"
       />
@@ -38,9 +49,10 @@ export function ProfileOverview({ user, onEdit, onChangePassword }: ProfileOverv
         isOpen={isDetailsSheetOpen}
         onOpenChange={setDetailsSheetOpen}
         onEdit={handleEditFromSheet}
+        onChangeEmail={handleChangeEmailFromSheet}
         onChangePassword={handleChangePasswordFromSheet}
       />
-      <DeleteAccountSection />
+      <DeleteAccountSection hasPassword={user.has_password} />
     </>
   );
 }

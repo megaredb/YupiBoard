@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
@@ -31,6 +32,7 @@ from app.modules.auth.schemas import (
     LoginRequest,
     RegisterRequest,
 )
+from app.modules.notifications.push_repository import PushDeviceRepository
 from app.modules.users.enums import UserStatus
 from app.modules.users.models import User
 from app.modules.users.repository import UserRepository
@@ -62,33 +64,69 @@ class AuthService:
         token_repo: RefreshTokenRepository,
         mail_service: MailService,
         action_token_repo: ActionTokenRepository | None = None,
+        push_device_repo: PushDeviceRepository | None = None,
     ) -> None:
         self.user_repo = user_repo
         self.token_repo = token_repo
         self.mail_service = mail_service
         self.action_token_repo = action_token_repo
+        self.push_device_repo = push_device_repo
+
+    @staticmethod
+    def _banned_extra(user: User) -> dict[str, Any]:
+        return {
+            "banned_until": (
+                user.banned_until.isoformat() if user.banned_until else None
+            ),
+        }
 
     async def _issue_tokens(self, user: User) -> tuple[str, str]:
-        access_token = create_access_token(
-            subject=str(user.id),
-            additional_claims={
-                "email": user.email,
-                "is_verified": user.is_verified,
-                "session_version": user.session_version,
-            },
-        )
         refresh_token = create_refresh_token(subject=str(user.id))
         token_digest = hash_token(refresh_token)
         expires_at = datetime.now(UTC) + timedelta(
             days=settings.REFRESH_TOKEN_EXPIRE_DAYS
         )
 
-        await self.token_repo.create(
+        refresh_row = await self.token_repo.create(
             token_hash=token_digest,
             user_id=user.id,
             expires_at=expires_at,
         )
+        access_token = create_access_token(
+            subject=str(user.id),
+            additional_claims={
+                "email": user.email,
+                "is_verified": user.is_verified,
+                "session_version": user.session_version,
+                "sid": str(refresh_row.id),
+            },
+        )
         return access_token, refresh_token
+
+    async def _issue_verification_token(self, user: User) -> str:
+        if self.action_token_repo is not None:
+            await self.action_token_repo.invalidate_all_for_user(
+                user.id, token_type="verify_email"
+            )
+
+        verification_token = create_action_token(
+            subject=str(user.id),
+            action="verify_email",
+            expires_delta=timedelta(hours=settings.EMAIL_VERIFY_TOKEN_EXPIRE_HOURS),
+        )
+        payload = decode_token(verification_token, expected_type="verify_email")
+        jti = payload["jti"]
+        expires_at = datetime.fromtimestamp(payload["exp"], tz=UTC)
+
+        if self.action_token_repo is not None:
+            await self.action_token_repo.create(
+                jti=jti,
+                user_id=user.id,
+                token_type="verify_email",
+                is_used=False,
+                expires_at=expires_at,
+            )
+        return verification_token
 
     async def register(self, data: RegisterRequest) -> tuple[User, str, str]:
         existing = await self.user_repo.get_by_email(data.email)
@@ -96,12 +134,7 @@ class AuthService:
             raise ConflictException("User with this email is already registered")
 
         hashed_pwd = get_password_hash(data.password)
-        terms_fields: dict[str, Any] = {}
-        if data.terms_version:
-            terms_fields = {
-                "terms_version": data.terms_version,
-                "terms_accepted_at": datetime.now(UTC),
-            }
+        terms_version = data.terms_version or settings.CURRENT_TERMS_VERSION
         user = await self.user_repo.create(
             email=data.email.strip().lower(),
             hashed_password=hashed_pwd,
@@ -109,18 +142,22 @@ class AuthService:
             last_name=data.last_name,
             is_verified=False,
             is_superuser=False,
-            **terms_fields,
+            terms_version=terms_version,
+            terms_accepted_at=datetime.now(UTC),
         )
 
-        # Generate verification token and send mail
-        verification_token = create_action_token(
-            subject=str(user.id),
-            action="verify_email",
-        )
+        # Generate tracked single-use verification token and send mail
+        verification_token = await self._issue_verification_token(user)
         await self.mail_service.send_verification_email(user.email, verification_token)
 
         access_token, refresh_token = await self._issue_tokens(user)
         return user, access_token, refresh_token
+
+    async def resend_verification_email(self, user: User) -> None:
+        if user.is_verified:
+            raise BadRequestException("Email address is already verified")
+        verification_token = await self._issue_verification_token(user)
+        await self.mail_service.send_verification_email(user.email, verification_token)
 
     async def authenticate(self, data: LoginRequest) -> tuple[User, str, str]:
         user = await self.user_repo.get_by_email(data.email)
@@ -131,7 +168,7 @@ class AuthService:
             raise UnauthorizedException("Invalid email or password")
 
         if user.status == UserStatus.BANNED:
-            raise AccountBannedException()
+            raise AccountBannedException(extra=self._banned_extra(user))
 
         if user.status != UserStatus.ACTIVE or user.is_deleted:
             raise UnauthorizedException("Account is deactivated")
@@ -147,7 +184,19 @@ class AuthService:
 
         token_digest = hash_token(refresh_token_str)
         stored_token = await self.token_repo.get_by_hash(token_digest)
-        if not stored_token or stored_token.revoked:
+        if not stored_token:
+            raise UnauthorizedException("Session expired or token revoked")
+
+        if stored_token.revoked:
+            # Reuse of an already rotated/revoked refresh token revokes all user sessions (BR-20).
+            await self.token_repo.revoke_all_for_user(stored_token.user_id)
+            compromised_user = await self.user_repo.get_by_id(stored_token.user_id)
+            if compromised_user is not None:
+                await self.user_repo.update(
+                    compromised_user,
+                    session_version=compromised_user.session_version + 1,
+                )
+            await self.token_repo.session.commit()
             raise UnauthorizedException("Session expired or token revoked")
 
         if stored_token.expires_at < datetime.now(UTC):
@@ -166,26 +215,56 @@ class AuthService:
         return user, new_access_token, new_refresh_token
 
     async def logout(
-        self, refresh_token_str: str | None, user_id: uuid.UUID | None
+        self,
+        refresh_token_str: str | None,
+        user_id: uuid.UUID | None,
+        *,
+        session_id: uuid.UUID | None = None,
+        push_token: str | None = None,
     ) -> None:
         if refresh_token_str:
             token_digest = hash_token(refresh_token_str)
             stored_token = await self.token_repo.get_by_hash(token_digest)
             if stored_token:
                 await self.token_repo.revoke(stored_token)
+        elif session_id is not None:
+            await self.token_repo.revoke_by_id(session_id)
         elif user_id:
             await self.token_repo.revoke_all_for_user(user_id)
 
+        if push_token and self.push_device_repo is not None:
+            await self.push_device_repo.delete_tokens([push_token])
+
     async def verify_email(self, token_str: str) -> User:
-        payload = decode_token(token_str, expected_type="verify_email")
+        try:
+            payload = decode_token(token_str, expected_type="verify_email")
+        except UnauthorizedException as e:
+            raise BadRequestException(
+                f"This link is no longer valid, request a new one: {e.detail}"
+            )
         user_id_str = payload.get("sub")
-        if not user_id_str:
-            raise BadRequestException("Invalid email verification token")
+        jti = payload.get("jti")
+        if not user_id_str or not jti:
+            raise BadRequestException("This link is no longer valid, request a new one")
 
         user_id = uuid.UUID(user_id_str)
         user = await self.user_repo.get_by_id(user_id)
         if not user:
             raise NotFoundException("User not found")
+
+        if self.action_token_repo is not None:
+            action_token = await self.action_token_repo.get_by_jti(jti)
+            if (
+                not action_token
+                or action_token.token_type != "verify_email"
+                or action_token.user_id != user.id
+                or action_token.is_used
+                or action_token.expires_at < datetime.now(UTC)
+            ):
+                raise BadRequestException(
+                    "This link is no longer valid, request a new one"
+                )
+            await self.action_token_repo.mark_used(action_token)
 
         if user.is_verified:
             return user
@@ -258,8 +337,10 @@ class AuthService:
             hashed_password=hashed_pwd,
             session_version=user.session_version + 1,
         )
-        # Revoke all previous refresh tokens on password change
+        # Revoke all previous refresh tokens & push registrations on password reset (SRS 3.2.14)
         await self.token_repo.revoke_all_for_user(user.id)
+        if self.push_device_repo is not None:
+            await self.push_device_repo.delete_all_for_user(user.id)
         return updated_user
 
     async def validate_action_token(
@@ -378,8 +459,11 @@ class AuthService:
 
         try:
             req = google_requests.Request()
-            claims = google_id_token.verify_oauth2_token(
-                id_token_str, req, audience=settings.GOOGLE_CLIENT_ID
+            claims = await asyncio.to_thread(
+                google_id_token.verify_oauth2_token,
+                id_token_str,
+                req,
+                settings.GOOGLE_CLIENT_ID,
             )
         except (ValueError, GoogleAuthError) as e:
             raise BadRequestException(f"Failed to verify Google token: {e}")
@@ -425,12 +509,7 @@ class AuthService:
                 )
             else:
                 first_name, last_name = _google_names(claims)
-                extra_terms = {}
-                if terms_version:
-                    extra_terms = {
-                        "terms_version": terms_version,
-                        "terms_accepted_at": datetime.now(UTC),
-                    }
+                resolved_terms = terms_version or settings.CURRENT_TERMS_VERSION
                 user = await self.user_repo.create(
                     email=normalized_email,
                     first_name=first_name,
@@ -439,11 +518,12 @@ class AuthService:
                     avatar_url=picture,
                     is_verified=True,
                     is_superuser=False,
-                    **extra_terms,
+                    terms_version=resolved_terms,
+                    terms_accepted_at=datetime.now(UTC),
                 )
 
         if user.status == UserStatus.BANNED:
-            raise AccountBannedException()
+            raise AccountBannedException(extra=self._banned_extra(user))
 
         if user.status != UserStatus.ACTIVE or user.is_deleted:
             raise UnauthorizedException("Account is deactivated")

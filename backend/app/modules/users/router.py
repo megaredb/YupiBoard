@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
+from fastapi import APIRouter, Body, Depends, File, Query, Response, UploadFile, status
 
 from app.core.config import settings
 from app.core.schemas import MessageResponse
@@ -9,6 +9,7 @@ from app.core.types import UUID7
 from app.modules.auth.dependencies import (
     get_current_superuser,
     get_current_user,
+    get_current_user_allow_outdated_terms,
     get_optional_current_user,
 )
 from app.modules.moderation.ban_service import BanManagementService
@@ -28,6 +29,7 @@ from app.modules.users.dependencies import get_user_service
 from app.modules.users.models import User
 from app.modules.users.schemas import (
     AcceptTermsRequest,
+    DeleteAccountRequest,
     EmailChangeRequest,
     PasswordChangeRequest,
     UserPublicRead,
@@ -41,7 +43,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 @router.get("/me", response_model=UserRead)
 async def get_current_user_profile(
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User, Depends(get_current_user_allow_outdated_terms)],
 ) -> UserRead:
     return UserRead.model_validate(current_user)
 
@@ -96,7 +98,7 @@ async def update_current_user_profile(
 )
 async def accept_terms(
     data: AcceptTermsRequest,
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User, Depends(get_current_user_allow_outdated_terms)],
     user_service: Annotated[UserService, Depends(get_user_service)],
 ) -> UserRead:
     updated = await user_service.accept_terms(current_user, data.terms_version)
@@ -182,14 +184,19 @@ async def delete_current_user(
     response: Response,
     current_user: Annotated[User, Depends(get_current_user)],
     user_service: Annotated[UserService, Depends(get_user_service)],
+    data: Annotated[DeleteAccountRequest | None, Body()] = None,
 ) -> None:
-    await user_service.delete(current_user)
+    await user_service.delete(
+        current_user,
+        password=data.password if data else None,
+        google_token=data.google_id_token if data else None,
+    )
     response.delete_cookie(
         key="refresh_token",
         path="/api/v1/auth",
         httponly=True,
         secure=settings.is_production,
-        samesite="lax",
+        samesite=settings.COOKIE_SAMESITE,
     )
 
 

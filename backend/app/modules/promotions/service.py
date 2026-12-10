@@ -3,6 +3,8 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.config import settings
 from app.core.exceptions import (
     BadRequestException,
@@ -27,7 +29,8 @@ from app.modules.payments.exceptions import (
 )
 from app.modules.promotions.models import PromotionStatus, PromotionTransaction
 from app.modules.promotions.repository import PromotionTransactionRepository
-from app.modules.promotions.schemas import PromotionQuote
+from app.modules.promotions.schemas import MAX_PROMOTION_DAYS, PromotionQuote
+from app.modules.users.enums import UserStatus
 from app.modules.users.models import User
 
 logger = logging.getLogger("yupiboard.promotions")
@@ -59,13 +62,26 @@ def _format_date(value: datetime) -> str:
     return value.astimezone(UTC).strftime("%d.%m.%Y %H:%M UTC")
 
 
-def _is_eligible(event: Event | None, now: datetime) -> bool:
-    return (
-        event is not None
-        and not event.is_deleted
-        and event.status == EventStatus.PUBLISHED
-        and event.is_verified
-        and event.start_datetime > now
+def _is_eligible(
+    event: Event | None,
+    now: datetime,
+    *,
+    promoted_until: datetime | None = None,
+    organizer: User | None = None,
+) -> bool:
+    if (
+        event is None
+        or event.is_deleted
+        or event.status != EventStatus.PUBLISHED
+        or not event.is_verified
+        or event.start_datetime <= now
+    ):
+        return False
+    if promoted_until is not None and promoted_until <= now:
+        return False
+    return not (
+        organizer is not None
+        and (organizer.status != UserStatus.ACTIVE or organizer.is_deleted)
     )
 
 
@@ -76,6 +92,7 @@ def _matches(
         pending.checkout_url is not None
         and pending.days == quote.days
         and pending.amount == quote.amount
+        and pending.promoted_until <= quote.promoted_until
         and pending.checkout_expires_at is not None
         and pending.checkout_expires_at > now + CHECKOUT_REUSE_MARGIN
     )
@@ -239,7 +256,18 @@ class PromotionService:
             return transaction
         _check_amount(transaction, session)
 
-        if event is not None and _is_eligible(event, datetime.now(UTC)):
+        organizer: User | None = None
+        if event is not None:
+            session_obj = getattr(self.event_repo, "session", None)
+            if isinstance(session_obj, AsyncSession):
+                organizer = await session_obj.get(User, event.organizer_id)
+
+        if event is not None and _is_eligible(
+            event,
+            datetime.now(UTC),
+            promoted_until=transaction.promoted_until,
+            organizer=organizer,
+        ):
             return await self._activate(transaction, event, session)
         return await self._refund(transaction, event, session)
 
@@ -263,13 +291,23 @@ class PromotionService:
 
         current_end = event.promoted_to_datetime
         promoted_from = current_end if current_end and current_end > now else now
-        if promoted_from >= event.start_datetime:
+        # A promotion never reaches past the 16-day horizon from now, counted in whole days,
+        # and never outlasts the event start, where the last day may be shorter.
+        horizon_days = max(
+            (now + MAX_PROMOTION_DAYS * ONE_DAY - promoted_from) // ONE_DAY, 0
+        )
+        limit = min(event.start_datetime, promoted_from + horizon_days * ONE_DAY)
+        if promoted_from >= limit:
+            if limit == event.start_datetime:
+                raise ConflictException(
+                    "Event is already promoted until it starts; "
+                    "the promotion cannot be extended"
+                )
             raise ConflictException(
-                "Event is already promoted until it starts; "
-                "the promotion cannot be extended"
+                f"Event is already promoted for the maximum {MAX_PROMOTION_DAYS} days "
+                "ahead; the promotion cannot be extended yet"
             )
-        # A promotion never outlasts the start of the event; the last day may be shorter.
-        promoted_until = min(promoted_from + days * ONE_DAY, event.start_datetime)
+        promoted_until = min(promoted_from + days * ONE_DAY, limit)
         days = paid_days(promoted_from, promoted_until)
         price_per_day = settings.PROMOTION_PRICE_PER_DAY
         return PromotionQuote(

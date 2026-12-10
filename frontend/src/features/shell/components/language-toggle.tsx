@@ -20,7 +20,11 @@ export function LanguageToggle() {
       className="gap-1.5 px-2 text-muted-foreground"
     >
       <Languages aria-hidden className="size-5" />
-      <span aria-hidden>{t(LANGUAGE_LABEL_KEYS[language].short)}</span>
+      {/* The code is a visual hint only (the button has its own label); hidden where the
+          tablet header runs out of room. */}
+      <span aria-hidden className="max-desktop:min-[48rem]:hidden">
+        {t(LANGUAGE_LABEL_KEYS[language].short)}
+      </span>
     </Button>
   );
 }

@@ -1,17 +1,21 @@
 import { useTranslation } from "react-i18next";
 import type { UserRead } from "@/shared/api/generated/model";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { useCityLabel } from "@/features/locations";
 import { DetailsRow } from "@/features/profile/components/details-row";
 
 interface ProfileDetailsListProps {
   user: UserRead;
+  onChangeEmail: () => void;
   onChangePassword: () => void;
 }
 
 /** The account fields, shared by the desktop card and the phone sheet. */
-export function ProfileDetailsList({ user, onChangePassword }: ProfileDetailsListProps) {
+export function ProfileDetailsList({
+  user,
+  onChangeEmail,
+  onChangePassword,
+}: ProfileDetailsListProps) {
   const { t } = useTranslation();
   const dash = t("common.notProvided");
   const cityLabel = useCityLabel(user.city);
@@ -27,11 +31,11 @@ export function ProfileDetailsList({ user, onChangePassword }: ProfileDetailsLis
         {user.contact_info || dash}
       </DetailsRow>
       <DetailsRow label={t("profile.fields.email")}>
-        <span className="flex flex-wrap items-center gap-2">
-          {user.email}
-          <Badge variant="muted" className="font-normal">
-            {t("common.readOnly")}
-          </Badge>
+        <span className="flex flex-wrap items-center justify-between gap-2">
+          <span>{user.email}</span>
+          <Button type="button" variant="link" size="sm" onClick={onChangeEmail}>
+            {t("profile.changeEmail")}
+          </Button>
         </span>
       </DetailsRow>
       <DetailsRow label={t("profile.fields.location")} note={t("profile.locationHint")}>

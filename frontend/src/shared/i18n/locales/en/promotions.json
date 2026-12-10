@@ -15,15 +15,17 @@
     "checkoutFailed": "Could not start the payment. Try again.",
     "periodRange": "{{from}} – {{until}}",
     "daysLabel": "Number of days",
-    "daysHint_one": "Up to {{count}} day: a promotion always ends when the event starts.",
-    "daysHint_other": "Up to {{count}} days: a promotion always ends when the event starts.",
+    "maxDays_one": "{{count}} day ahead at most.",
+    "maxDays_other": "{{count}} days ahead at most.",
+    "daysHint": "A promotion always ends when the event starts.",
     "daysDecrease": "Fewer days",
     "daysIncrease": "More days",
     "invalidDays": "Choose a number of days that ends before the event starts",
     "pickDays": "Choose the number of days to see the price.",
     "currentUntil": "Already promoted until {{date}}. New days are added after that.",
     "endsAtStart": "The promotion ends when the event starts, so the last day is shorter.",
-    "alreadyUntilStart": "The event is already promoted until it starts."
+    "cannotExtendUntilStart": "This event is already promoted until it starts, so no more days can be added.",
+    "cannotExtendHorizon": "The promotion already reaches the maximum of {{count}} days ahead. You can add more days as it runs down."
   },
   "result": {
     "promoted": {

@@ -6,7 +6,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
-from app.modules.events.models import Event
+from app.modules.events.models import Event, EventStatus
 from app.modules.favorites.models import Favorite
 
 
@@ -44,7 +44,13 @@ class FavoriteRepository:
         sort_by: Literal["date", "name"] = "date",
         sort_order: Literal["asc", "desc"] = "desc",
     ) -> tuple[Sequence[Event], int, int]:
-        filters = [Favorite.user_id == user_id, Event.is_deleted.is_(False)]
+        filters = [
+            Favorite.user_id == user_id,
+            Event.is_deleted.is_(False),
+            Event.status.in_(
+                (EventStatus.PUBLISHED, EventStatus.ONGOING, EventStatus.COMPLETED)
+            ),
+        ]
         total = int(
             await self.session.scalar(
                 select(func.count()).select_from(Favorite).join(Event).where(*filters)

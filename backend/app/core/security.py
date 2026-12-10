@@ -79,7 +79,14 @@ def create_action_token(
     expires_delta: timedelta | None = None,
     additional_claims: dict[str, Any] | None = None,
 ) -> str:
-    delta = expires_delta or timedelta(hours=settings.EMAIL_RESET_TOKEN_EXPIRE_HOURS)
+    if expires_delta is not None:
+        delta = expires_delta
+    elif action == "verify_email":
+        delta = timedelta(hours=settings.EMAIL_VERIFY_TOKEN_EXPIRE_HOURS)
+    elif action == "change_email":
+        delta = timedelta(hours=settings.EMAIL_CHANGE_TOKEN_EXPIRE_HOURS)
+    else:
+        delta = timedelta(hours=settings.EMAIL_RESET_TOKEN_EXPIRE_HOURS)
     return create_token(
         subject=subject,
         token_type=action,

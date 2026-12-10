@@ -1,7 +1,12 @@
+import asyncio
 import logging
 import uuid
 from collections.abc import Sequence
 from typing import Any
+
+from sqlalchemy import event
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.exceptions import NotFoundException
@@ -23,6 +28,48 @@ from app.modules.notifications.schemas import (
 )
 
 logger = logging.getLogger("yupiboard.notifications")
+_PENDING_PUSH_JOBS_KEY = "_pending_push_jobs"
+_PUSH_HOOKS_REGISTERED_KEY = "_push_hooks_registered"
+_background_push_tasks: set[asyncio.Task[None]] = set()
+
+
+async def _dispatch_push_jobs(jobs: list[dict[str, Any]]) -> None:
+    try:
+        from app.modules.notifications.tasks import send_push_notifications
+
+        await send_push_notifications.kiq(jobs)
+    except Exception as exc:  # noqa: BLE001
+        # Like the SSE publish: the stored notification + delivery rows stay the source of truth,
+        # and the 1-minute retry cron will pick up any un-dispatched deliveries.
+        logger.warning("Failed to enqueue push notifications: %s", exc)
+
+
+def _schedule_post_commit_push(sync_session: Session) -> None:
+    jobs: list[dict[str, Any]] | None = sync_session.info.pop(
+        _PENDING_PUSH_JOBS_KEY, None
+    )
+    if not jobs:
+        return
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    task = loop.create_task(_dispatch_push_jobs(jobs))
+    _background_push_tasks.add(task)
+    task.add_done_callback(_background_push_tasks.discard)
+
+
+def _discard_rolled_back_push(sync_session: Session) -> None:
+    sync_session.info.pop(_PENDING_PUSH_JOBS_KEY, None)
+
+
+def _register_session_push_hooks(session: AsyncSession) -> None:
+    sync_session = session.sync_session
+    if sync_session.info.get(_PUSH_HOOKS_REGISTERED_KEY):
+        return
+    event.listen(sync_session, "after_commit", _schedule_post_commit_push)
+    event.listen(sync_session, "after_rollback", _discard_rolled_back_push)
+    sync_session.info[_PUSH_HOOKS_REGISTERED_KEY] = True
 
 
 def _event_id(metadata_payload: dict[str, Any] | None) -> str | None:
@@ -51,6 +98,7 @@ class NotificationService:
         if data.dedup_key is not None:
             kwargs["dedup_key"] = data.dedup_key
         notification = await self.notification_repo.create_notification(**kwargs)
+        await self._create_deliveries([notification], [data])
         await self._publish_created(notification)
         await self._enqueue_push([notification], [data])
         return notification
@@ -109,11 +157,44 @@ class NotificationService:
             notifications = await self.notification_repo.create_many_dedup(rows)
             matched_items = [by_id[n.id] for n in notifications if n.id in by_id]
 
+        await self._create_deliveries(notifications, matched_items)
         for notification in notifications:
             await self._publish_created(notification)
         if notifications and len(matched_items) == len(notifications):
             await self._enqueue_push(notifications, matched_items)
         return notifications
+
+    async def _create_deliveries(
+        self,
+        notifications: Sequence[Notification],
+        items: Sequence[NotificationCreate] = (),
+    ) -> None:
+        """Persist per-device push deliveries in the same transaction (SRS 3.2.14 / BR-21)."""
+        if not notifications or not hasattr(self.notification_repo, "session"):
+            return
+        try:
+            session = getattr(self.notification_repo, "session", None)
+            if not isinstance(session, AsyncSession):
+                return
+            from app.modules.notifications.delivery_repository import (
+                NotificationDeliveryRepository,
+            )
+
+            push_copy_map: dict[uuid.UUID, dict[str, Any] | None] = {}
+            if len(items) == len(notifications):
+                for notification, item in zip(notifications, items, strict=True):
+                    push_copy_map[notification.id] = (
+                        item.push_copy.model_dump(mode="json")
+                        if item.push_copy is not None
+                        else None
+                    )
+
+            await NotificationDeliveryRepository(session).create_for_notifications(
+                notifications,
+                push_copy_by_notification=push_copy_map,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Failed to record notification deliveries: %s", exc)
 
     async def _publish_created(self, notification: Notification) -> None:
         if getattr(notification, "id", None) is None:
@@ -148,13 +229,17 @@ class NotificationService:
             ).model_dump(mode="json")
             for notification, data in zip(notifications, items, strict=True)
         ]
-        try:
-            from app.modules.notifications.tasks import send_push_notifications
-
-            await send_push_notifications.kiq(jobs)
-        except Exception as exc:  # noqa: BLE001
-            # Like the SSE publish: the stored notification stays the source of truth.
-            logger.warning("Failed to enqueue push notifications: %s", exc)
+        session = getattr(self.notification_repo, "session", None)
+        if isinstance(session, AsyncSession) and session.in_transaction():
+            # Enqueue only after commit so the worker always sees committed delivery rows
+            # and rolled-back transactions never trigger pushes.
+            _register_session_push_hooks(session)
+            pending: list[dict[str, Any]] = session.sync_session.info.setdefault(
+                _PENDING_PUSH_JOBS_KEY, []
+            )
+            pending.extend(jobs)
+            return
+        await _dispatch_push_jobs(jobs)
 
     async def list_for_user(
         self, user_id: uuid.UUID, filters: NotificationFilterParams

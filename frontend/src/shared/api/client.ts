@@ -1,6 +1,6 @@
 import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
 import { z } from "zod";
-import { isAccountBannedError } from "@/shared/api/errors";
+import { getAccountBannedUntil, isAccountBannedError } from "@/shared/api/errors";
 
 export interface SessionTokens {
   accessToken: string;
@@ -16,6 +16,7 @@ export interface TokenStore {
 }
 
 type SessionExpiredListener = () => void;
+type AccountBannedListener = (bannedUntil: string | null) => void;
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const AUTH_URL_PREFIX = "/api/v1/auth/";
@@ -36,7 +37,7 @@ let getLanguage: (() => string) | null = null;
 let interceptorIds: { request: number; response: number } | null = null;
 let refreshInFlight: Promise<void> | null = null;
 const sessionExpiredListeners = new Set<SessionExpiredListener>();
-const accountBannedListeners = new Set<SessionExpiredListener>();
+const accountBannedListeners = new Set<AccountBannedListener>();
 
 /** Fires when the server explicitly rejects the refresh token (401/403), never on network errors. */
 export function onSessionExpired(listener: SessionExpiredListener): () => void {
@@ -45,7 +46,7 @@ export function onSessionExpired(listener: SessionExpiredListener): () => void {
 }
 
 /** Fires when an active session is rejected with 403 because the user account was banned. */
-export function onAccountBanned(listener: SessionExpiredListener): () => void {
+export function onAccountBanned(listener: AccountBannedListener): () => void {
   accountBannedListeners.add(listener);
   return () => accountBannedListeners.delete(listener);
 }
@@ -110,9 +111,10 @@ function getRetriableConfig(error: unknown): RetriableConfig | null {
   return config;
 }
 
-async function notifyAccountBanned(): Promise<void> {
+async function notifyAccountBanned(error: unknown): Promise<void> {
   await tokenStore?.clear();
-  accountBannedListeners.forEach((listener) => listener());
+  const bannedUntil = getAccountBannedUntil(error);
+  accountBannedListeners.forEach((listener) => listener(bannedUntil));
 }
 
 function isActiveSessionBanError(error: unknown): boolean {
@@ -126,7 +128,7 @@ function isActiveSessionBanError(error: unknown): boolean {
 
 async function handleRefreshFailure(refreshError: unknown): Promise<void> {
   if (isAccountBannedError(refreshError)) {
-    await notifyAccountBanned();
+    await notifyAccountBanned(refreshError);
     return;
   }
   if (isAuthRejection(refreshError)) {
@@ -138,7 +140,7 @@ async function handleRefreshFailure(refreshError: unknown): Promise<void> {
 
 async function retryAfterRefresh(error: unknown): Promise<unknown> {
   if (isActiveSessionBanError(error)) {
-    await notifyAccountBanned();
+    await notifyAccountBanned(error);
     throw error;
   }
 
