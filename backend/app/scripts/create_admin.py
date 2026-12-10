@@ -38,7 +38,8 @@ async def create_or_promote_admin(
                 "status": UserStatus.ACTIVE,
                 "is_deleted": False,
                 "banned_until": None,
-                "terms_version": existing.terms_version or settings.CURRENT_TERMS_VERSION,
+                "terms_version": existing.terms_version
+                or settings.CURRENT_TERMS_VERSION,
                 "terms_accepted_at": existing.terms_accepted_at or now,
                 "profile_completed_at": existing.profile_completed_at or now,
             }
@@ -68,7 +69,9 @@ async def create_or_promote_admin(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Create or promote a YupiBoard admin.")
     parser.add_argument("--email", required=True, help="Admin email address")
-    parser.add_argument("--password", required=True, help="Admin password (min 8 chars)")
+    parser.add_argument(
+        "--password", required=True, help="Admin password (min 8 chars)"
+    )
     parser.add_argument("--first-name", default="Platform", help="Admin first name")
     parser.add_argument("--last-name", default="Admin", help="Admin last name")
     parser.add_argument(

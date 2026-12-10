@@ -48,6 +48,9 @@ async def share_event_preview(
 
     frontend_base = settings.FRONTEND_URL.rstrip("/")
     target_url = f"{frontend_base}/events/{event.id}"
+    # og:url must be the preview itself: crawlers that follow og:url (Facebook, LinkedIn)
+    # would otherwise re-scrape the SPA page, which has no per-event tags.
+    share_url = f"{frontend_base}/share/events/{event.id}"
     start_str = event.start_datetime.astimezone(UTC).strftime("%d.%m.%Y %H:%M UTC")
     free_seats = max(0, event.max_players - event.current_confirmed)
     cost_str = "Free" if event.entry_cost == 0 else f"{event.entry_cost:.2f} UAH"
@@ -59,15 +62,19 @@ async def share_event_preview(
     escaped_title = html.escape(f"{event.title} — YupiBoard", quote=True)
     escaped_description = html.escape(description, quote=True)
     escaped_url = html.escape(target_url, quote=True)
+    escaped_share_url = html.escape(share_url, quote=True)
 
     image_url = resolve_media_url(event.photo_url) if event.photo_url else None
     image_meta = ""
+    twitter_card = "summary"
     if image_url:
         escaped_image = html.escape(image_url, quote=True)
         image_meta = (
             f'<meta property="og:image" content="{escaped_image}">'
+            f'<meta property="og:image:alt" content="{escaped_title}">'
             f'<meta name="twitter:image" content="{escaped_image}">'
         )
+        twitter_card = "summary_large_image"
 
     body = (
         "<!doctype html>"
@@ -75,11 +82,14 @@ async def share_event_preview(
         '<meta charset="utf-8">'
         f"<title>{escaped_title}</title>"
         '<meta property="og:type" content="website">'
+        '<meta property="og:site_name" content="YupiBoard">'
+        f'<meta name="description" content="{escaped_description}">'
         f'<meta property="og:title" content="{escaped_title}">'
         f'<meta property="og:description" content="{escaped_description}">'
-        f'<meta property="og:url" content="{escaped_url}">'
+        f'<meta property="og:url" content="{escaped_share_url}">'
+        f'<link rel="canonical" href="{escaped_url}">'
         f"{image_meta}"
-        '<meta name="twitter:card" content="summary_large_image">'
+        f'<meta name="twitter:card" content="{twitter_card}">'
         f'<meta name="twitter:title" content="{escaped_title}">'
         f'<meta name="twitter:description" content="{escaped_description}">'
         f'<meta http-equiv="refresh" content="0;url={escaped_url}">'

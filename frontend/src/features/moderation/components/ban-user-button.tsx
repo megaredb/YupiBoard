@@ -94,6 +94,8 @@ export function BanUserButton({ userId }: BanUserButtonProps) {
   };
   const handleReasonChange = (event: ChangeEvent<HTMLTextAreaElement>) =>
     setReason(event.target.value);
+  const handleClose = () => setOpen(false);
+  const handleBanUser = () => banUser(userId, reason);
 
   return (
     <>
@@ -106,8 +108,8 @@ export function BanUserButton({ userId }: BanUserButtonProps) {
           reason={reason}
           isPending={isPending}
           onReasonChange={handleReasonChange}
-          onClose={() => setOpen(false)}
-          onSubmit={() => banUser(userId, reason)}
+          onClose={handleClose}
+          onSubmit={handleBanUser}
         />
       )}
     </>

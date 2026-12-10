@@ -7,7 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.modules.promotions.models import PromotionStatus
 
-MAX_PROMOTION_DAYS = 365
+# A promotion never reaches further than 16 days from now (counting already-paid days).
+MAX_PROMOTION_DAYS = 16
 
 PromotionDays = Annotated[int, Field(ge=1, le=MAX_PROMOTION_DAYS)]
 

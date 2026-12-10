@@ -24,9 +24,7 @@ class RefreshTokenRepository(BaseRepository[RefreshToken]):
 
     async def revoke_by_id(self, token_id: uuid.UUID) -> None:
         query = (
-            update(RefreshToken)
-            .where(RefreshToken.id == token_id)
-            .values(revoked=True)
+            update(RefreshToken).where(RefreshToken.id == token_id).values(revoked=True)
         )
         await self.session.execute(query)
         await self.session.flush()

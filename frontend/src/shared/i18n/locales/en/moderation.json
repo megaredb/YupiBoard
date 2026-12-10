@@ -152,7 +152,25 @@
     "title": "Audit log",
     "description": "Recent administrative moderation and ban actions.",
     "empty": "No audit log entries yet.",
-    "pageIndicator": "{{page}} / {{total}}"
+    "pageIndicator": "{{page}} / {{total}}",
+    "loadFailed": "Could not load audit logs.",
+    "actions": {
+      "eventApproved": "Event approved",
+      "eventRejected": "Event rejected",
+      "eventAutoRejected": "Event auto-rejected",
+      "userViolationRecorded": "Violation recorded",
+      "userAutoBanned": "User auto-banned",
+      "userAutoUnbanned": "User auto-unbanned",
+      "userBanned": "User banned",
+      "banExpired": "Ban expired",
+      "complaintResolved": "Report resolved",
+      "userDeleted": "User deleted"
+    },
+    "targets": {
+      "event": "Event",
+      "user": "User",
+      "complaint": "Report"
+    }
   },
   "maintenance": {
     "title": "Maintenance notices",
@@ -174,6 +192,7 @@
     "createFailed": "Could not create maintenance notice.",
     "updateFailed": "Could not update maintenance notice.",
     "deleteFailed": "Could not delete maintenance notice.",
-    "windowRange": "{{start}} — {{end}}"
+    "windowRange": "{{start}} — {{end}}",
+    "loadFailed": "Could not load maintenance notices."
   }
 }

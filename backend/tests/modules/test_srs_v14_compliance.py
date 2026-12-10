@@ -387,9 +387,9 @@ async def test_moderation_refuses_approval_after_start_and_auto_rejects_expired(
         audit_repo=AuditLogRepository(db_session),
         notification_service=NotificationService(NotificationRepository(db_session)),
     )
-    rejected_count = await mod_service.reject_expired_moderation_events(now)
+    rejected = await mod_service.reject_expired_moderation_events(now)
     await db_session.commit()
-    assert rejected_count >= 1
+    assert any(event.id == past_ev_2.id for event in rejected)
     await db_session.refresh(past_ev_2)
     assert past_ev_2.status == EventStatus.REJECTED
     assert past_ev_2.rejection_reason == "Start time passed before moderation"
@@ -732,4 +732,3 @@ async def test_push_batch_tracks_outcomes_per_message_and_preserves_uk_retry_cop
     assert d_retry is not None and d_retry.status == DeliveryStatus.PENDING
     assert d_retry.attempts == 1
     assert d_retry.last_error == "FCM 503"
-

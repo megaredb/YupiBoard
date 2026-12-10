@@ -85,6 +85,8 @@ export function DeleteAccountSection({ hasPassword }: DeleteAccountSectionProps)
   };
   const handlePasswordChange = (event: ChangeEvent<HTMLInputElement>) =>
     setPassword(event.target.value);
+  const handleCloseDialog = () => setConfirming(false);
+  const handleConfirmDelete = () => deleteAccount(hasPassword ? { password } : undefined);
 
   return (
     <Card size="lg" className="border-destructive/30">
@@ -110,8 +112,8 @@ export function DeleteAccountSection({ hasPassword }: DeleteAccountSectionProps)
           password={password}
           isPending={isPending}
           onPasswordChange={handlePasswordChange}
-          onClose={() => setConfirming(false)}
-          onConfirm={() => deleteAccount(hasPassword ? { password } : undefined)}
+          onClose={handleCloseDialog}
+          onConfirm={handleConfirmDelete}
         />
       )}
     </Card>

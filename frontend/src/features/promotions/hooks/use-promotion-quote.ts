@@ -11,7 +11,7 @@ export type QuoteState =
   | { status: "success"; quote: PromotionQuote };
 
 const QUOTE_ERROR_KEYS = {
-  409: "promotions.dialog.alreadyUntilStart",
+  409: "promotions.dialog.cannotExtend",
   422: "promotions.dialog.invalidDays",
 } as const satisfies Record<number, TranslationKey>;
 

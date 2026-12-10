@@ -29,7 +29,7 @@ from app.modules.payments.exceptions import (
 )
 from app.modules.promotions.models import PromotionStatus, PromotionTransaction
 from app.modules.promotions.repository import PromotionTransactionRepository
-from app.modules.promotions.schemas import PromotionQuote
+from app.modules.promotions.schemas import MAX_PROMOTION_DAYS, PromotionQuote
 from app.modules.users.enums import UserStatus
 from app.modules.users.models import User
 
@@ -291,13 +291,18 @@ class PromotionService:
 
         current_end = event.promoted_to_datetime
         promoted_from = current_end if current_end and current_end > now else now
-        if promoted_from >= event.start_datetime:
+        # A promotion never reaches past the 16-day horizon from now, counted in whole days,
+        # and never outlasts the event start, where the last day may be shorter.
+        horizon_days = max(
+            (now + MAX_PROMOTION_DAYS * ONE_DAY - promoted_from) // ONE_DAY, 0
+        )
+        limit = min(event.start_datetime, promoted_from + horizon_days * ONE_DAY)
+        if promoted_from >= limit:
             raise ConflictException(
-                "Event is already promoted until it starts; "
-                "the promotion cannot be extended"
+                "Event is already promoted until it starts or for the maximum "
+                f"{MAX_PROMOTION_DAYS} days ahead; the promotion cannot be extended"
             )
-        # A promotion never outlasts the start of the event; the last day may be shorter.
-        promoted_until = min(promoted_from + days * ONE_DAY, event.start_datetime)
+        promoted_until = min(promoted_from + days * ONE_DAY, limit)
         days = paid_days(promoted_from, promoted_until)
         price_per_day = settings.PROMOTION_PRICE_PER_DAY
         return PromotionQuote(

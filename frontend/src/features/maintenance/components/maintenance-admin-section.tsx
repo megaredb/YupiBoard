@@ -5,6 +5,7 @@ import { formatShortDateTime } from "@/shared/lib/format/format-date";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
+import { Skeleton } from "@/shared/ui/skeleton";
 import { MaintenanceNoticeForm } from "@/features/maintenance/components/maintenance-notice-form";
 import { useAdminMaintenanceNotices } from "@/features/maintenance/hooks/use-maintenance";
 
@@ -20,6 +21,8 @@ function NoticeRow({
   onDelete: (id: string) => void;
 }) {
   const { t } = useTranslation();
+  const handleToggle = () => onToggle(notice.id, !notice.is_active);
+  const handleDelete = () => onDelete(notice.id);
 
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-border p-3">
@@ -46,7 +49,7 @@ function NoticeRow({
           variant="outline"
           size="sm"
           disabled={isMutating}
-          onClick={() => onToggle(notice.id, !notice.is_active)}
+          onClick={handleToggle}
         >
           {notice.is_active
             ? t("moderation.maintenance.deactivate")
@@ -58,7 +61,7 @@ function NoticeRow({
           size="sm"
           aria-label={t("moderation.maintenance.delete")}
           disabled={isMutating}
-          onClick={() => onDelete(notice.id)}
+          onClick={handleDelete}
         >
           <Trash2 className="size-4" aria-hidden />
         </Button>
@@ -67,10 +70,44 @@ function NoticeRow({
   );
 }
 
+interface NoticeListProps {
+  notices: readonly MaintenanceNoticeRead[];
+  isLoading: boolean;
+  isError: boolean;
+  isMutating: boolean;
+  onRetry: () => void;
+  onToggle: (id: string, nextActive: boolean) => void;
+  onDelete: (id: string) => void;
+}
+
+function NoticeList({ notices, isLoading, isError, onRetry, ...rowProps }: NoticeListProps) {
+  const { t } = useTranslation();
+  if (isLoading) return <Skeleton className="h-20 w-full rounded-lg" />;
+  if (isError) {
+    return (
+      <div className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+        <span>{t("moderation.maintenance.loadFailed")}</span>
+        <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+          {t("common.retry")}
+        </Button>
+      </div>
+    );
+  }
+  if (notices.length === 0) {
+    return <p className="text-sm text-muted-foreground">{t("moderation.maintenance.empty")}</p>;
+  }
+  return (
+    <div className="space-y-2">
+      {notices.map((notice) => (
+        <NoticeRow key={notice.id} notice={notice} {...rowProps} />
+      ))}
+    </div>
+  );
+}
+
 export function MaintenanceAdminSection() {
   const { t } = useTranslation();
-  const { notices, createNotice, isCreating, toggleNotice, deleteNotice, isMutating } =
-    useAdminMaintenanceNotices();
+  const maintenance = useAdminMaintenanceNotices();
 
   return (
     <Card size="lg">
@@ -79,22 +116,19 @@ export function MaintenanceAdminSection() {
         <Card.Description>{t("moderation.maintenance.description")}</Card.Description>
       </Card.Header>
       <Card.Content className="space-y-6">
-        <MaintenanceNoticeForm isCreating={isCreating} onCreate={createNotice} />
-        <div className="space-y-2">
-          {notices.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("moderation.maintenance.empty")}</p>
-          ) : (
-            notices.map((notice) => (
-              <NoticeRow
-                key={notice.id}
-                notice={notice}
-                isMutating={isMutating}
-                onToggle={toggleNotice}
-                onDelete={deleteNotice}
-              />
-            ))
-          )}
-        </div>
+        <MaintenanceNoticeForm
+          isCreating={maintenance.isCreating}
+          onCreate={maintenance.createNotice}
+        />
+        <NoticeList
+          notices={maintenance.notices}
+          isLoading={maintenance.isLoading}
+          isError={maintenance.isError}
+          isMutating={maintenance.isMutating}
+          onRetry={maintenance.retry}
+          onToggle={maintenance.toggleNotice}
+          onDelete={maintenance.deleteNotice}
+        />
       </Card.Content>
     </Card>
   );

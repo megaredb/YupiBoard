@@ -156,7 +156,9 @@ async def test_email_verification_flow(
 
     email = f"verify_{uuid.uuid4().hex[:8]}@example.com"
     with patch.object(
-        MailService, "send_verification_email", new=AsyncMock(side_effect=capture_verify)
+        MailService,
+        "send_verification_email",
+        new=AsyncMock(side_effect=capture_verify),
     ):
         reg = await async_client.post(
             "/api/v1/auth/register",

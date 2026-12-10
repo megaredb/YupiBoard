@@ -1,81 +1,82 @@
-import { useState, type ChangeEvent, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { MaintenanceNoticeCreate } from "@/shared/api/generated/model";
 import { TextField } from "@/shared/components/text-field";
+import { useAppForm } from "@/shared/hooks/use-app-form";
+import { useFieldError } from "@/shared/i18n/use-field-error";
 import { Button } from "@/shared/ui/button";
+import {
+  MAINTENANCE_NOTICE_LIMITS,
+  maintenanceNoticeSchema,
+  type MaintenanceNoticeFormInput,
+  type MaintenanceNoticeFormValues,
+} from "@/features/maintenance/schemas/maintenance-notice.schema";
 
 interface MaintenanceNoticeFormProps {
   isCreating: boolean;
-  onCreate: (data: MaintenanceNoticeCreate) => void;
+  /** Resolves to whether the notice was saved, so the form clears only on success. */
+  onCreate: (values: MaintenanceNoticeFormValues) => Promise<boolean>;
 }
 
-const EMPTY_FORM = { title: "", message: "", startsAt: "", endsAt: "" };
+const DEFAULT_VALUES: MaintenanceNoticeFormInput = {
+  title: "",
+  message: "",
+  startsAt: "",
+  endsAt: "",
+};
 
 export function MaintenanceNoticeForm({ isCreating, onCreate }: MaintenanceNoticeFormProps) {
   const { t } = useTranslation();
-  const [form, setForm] = useState(EMPTY_FORM);
+  const fieldError = useFieldError();
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useAppForm(maintenanceNoticeSchema, { defaultValues: DEFAULT_VALUES });
 
-  const updateField =
-    (field: keyof typeof EMPTY_FORM) => (event: ChangeEvent<HTMLInputElement>) => {
-      setForm((prev) => ({ ...prev, [field]: event.target.value }));
-    };
-
-  const canSubmit =
-    form.title.trim().length >= 3 &&
-    form.message.trim().length >= 3 &&
-    Boolean(form.startsAt) &&
-    Boolean(form.endsAt) &&
-    new Date(form.endsAt).getTime() > new Date(form.startsAt).getTime();
-
-  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!canSubmit) return;
-    onCreate({
-      title: form.title.trim(),
-      message: form.message.trim(),
-      starts_at: new Date(form.startsAt).toISOString(),
-      ends_at: new Date(form.endsAt).toISOString(),
-      is_active: true,
-    });
-    setForm(EMPTY_FORM);
-  };
+  const handleCreateNotice = handleSubmit(async (values) => {
+    if (await onCreate(values)) reset(DEFAULT_VALUES);
+  });
 
   return (
-    <form className="grid grid-cols-1 gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
+    <form
+      noValidate
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+      onSubmit={handleCreateNotice}
+    >
       <TextField
         label={t("moderation.maintenance.titleLabel")}
-        maxLength={150}
+        maxLength={MAINTENANCE_NOTICE_LIMITS.titleMax}
         isRequired
-        value={form.title}
-        onChange={updateField("title")}
+        error={fieldError(errors.title?.message)}
         disabled={isCreating}
+        {...register("title")}
       />
       <TextField
         label={t("moderation.maintenance.messageLabel")}
-        maxLength={2000}
+        maxLength={MAINTENANCE_NOTICE_LIMITS.messageMax}
         isRequired
-        value={form.message}
-        onChange={updateField("message")}
+        error={fieldError(errors.message?.message)}
         disabled={isCreating}
+        {...register("message")}
       />
       <TextField
         label={t("moderation.maintenance.startsAtLabel")}
         type="datetime-local"
         isRequired
-        value={form.startsAt}
-        onChange={updateField("startsAt")}
+        error={fieldError(errors.startsAt?.message)}
         disabled={isCreating}
+        {...register("startsAt")}
       />
       <TextField
         label={t("moderation.maintenance.endsAtLabel")}
         type="datetime-local"
         isRequired
-        value={form.endsAt}
-        onChange={updateField("endsAt")}
+        error={fieldError(errors.endsAt?.message)}
         disabled={isCreating}
+        {...register("endsAt")}
       />
       <div className="sm:col-span-2">
-        <Button type="submit" disabled={!canSubmit} isLoading={isCreating}>
+        <Button type="submit" isLoading={isCreating}>
           {t("moderation.maintenance.createAction")}
         </Button>
       </div>

@@ -75,7 +75,6 @@ class AuthService:
     @staticmethod
     def _banned_extra(user: User) -> dict[str, Any]:
         return {
-            "code": "ACCOUNT_BANNED",
             "banned_until": (
                 user.banned_until.isoformat() if user.banned_until else None
             ),

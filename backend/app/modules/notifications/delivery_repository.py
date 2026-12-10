@@ -100,7 +100,9 @@ class NotificationDeliveryRepository:
             )
         )
         if notification_ids is not None:
-            stmt = stmt.where(NotificationDelivery.notification_id.in_(notification_ids))
+            stmt = stmt.where(
+                NotificationDelivery.notification_id.in_(notification_ids)
+            )
         stmt = (
             stmt.order_by(
                 NotificationDelivery.next_attempt_at.asc().nullsfirst(),

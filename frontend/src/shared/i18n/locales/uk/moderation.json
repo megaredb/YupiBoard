@@ -152,7 +152,25 @@
     "title": "Журнал аудиту",
     "description": "Останні адміністративні дії модерації та блокування.",
     "empty": "Записів у журналі аудиту ще немає.",
-    "pageIndicator": "{{page}} / {{total}}"
+    "pageIndicator": "{{page}} / {{total}}",
+    "loadFailed": "Не вдалося завантажити журнал дій.",
+    "actions": {
+      "eventApproved": "Подію схвалено",
+      "eventRejected": "Подію відхилено",
+      "eventAutoRejected": "Подію відхилено автоматично",
+      "userViolationRecorded": "Зафіксовано порушення",
+      "userAutoBanned": "Користувача заблоковано автоматично",
+      "userAutoUnbanned": "Користувача розблоковано автоматично",
+      "userBanned": "Користувача заблоковано",
+      "banExpired": "Блокування завершилось",
+      "complaintResolved": "Скаргу розглянуто",
+      "userDeleted": "Користувача видалено"
+    },
+    "targets": {
+      "event": "Подія",
+      "user": "Користувач",
+      "complaint": "Скарга"
+    }
   },
   "maintenance": {
     "title": "Технічні роботи",
@@ -174,6 +192,7 @@
     "createFailed": "Не вдалося створити сповіщення.",
     "updateFailed": "Не вдалося оновити сповіщення.",
     "deleteFailed": "Не вдалося видалити сповіщення.",
-    "windowRange": "{{start}} — {{end}}"
+    "windowRange": "{{start}} — {{end}}",
+    "loadFailed": "Не вдалося завантажити повідомлення про техроботи."
   }
 }

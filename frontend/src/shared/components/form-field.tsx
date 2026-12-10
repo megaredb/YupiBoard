@@ -13,7 +13,7 @@ interface FormFieldProps {
   label: ReactNode;
   isRequired?: boolean;
   optionalText?: string;
-  hint?: string;
+  hint?: ReactNode;
   error?: string;
   counter?: string;
   isLabelHidden?: boolean;
@@ -64,6 +64,7 @@ export function FormField({
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   const visibleHint = error ? undefined : hint;
+  const describedByHint = visibleHint ? hintId : undefined;
 
   return (
     <div className={cn("space-y-1.5", className)}>
@@ -71,7 +72,7 @@ export function FormField({
       {children({
         id,
         "aria-invalid": error ? true : undefined,
-        "aria-describedby": error ? errorId : visibleHint && hintId,
+        "aria-describedby": error ? errorId : describedByHint,
       })}
       {(visibleHint || counter) && (
         <div className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground">

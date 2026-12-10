@@ -65,6 +65,8 @@ async def reject_expired_moderation_events() -> int:
             notification_service=NotificationService(NotificationRepository(session)),
         )
         rejected = await service.reject_expired_moderation_events()
+    # Published only after the commit, so listeners never see a rolled-back rejection.
+    await service.publish_rejections(rejected)
     if rejected:
-        logger.info("Auto-rejected %d expired moderation events", rejected)
-    return rejected
+        logger.info("Auto-rejected %d expired moderation events", len(rejected))
+    return len(rejected)

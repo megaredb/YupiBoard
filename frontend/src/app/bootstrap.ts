@@ -18,6 +18,15 @@ import { endSession, getCachedCurrentUser, sessionTokenStore } from "@/features/
 
 type AppRouter = ReturnType<typeof createAppRouter>;
 
+/** Shared links point at the backend's Open Graph preview; in the app they open the event. */
+const SHARE_PREVIEW_PREFIX = "/share/events/";
+
+function resolveDeepLinkHref(href: string): string {
+  return href.startsWith(SHARE_PREVIEW_PREFIX)
+    ? `/events/${href.slice(SHARE_PREVIEW_PREFIX.length)}`
+    : href;
+}
+
 function wireSession(router: AppRouter, queryClient: QueryClient): void {
   onSessionExpired(() => {
     const redirect = router.state.location.href;
@@ -45,7 +54,7 @@ function wireNativeNavigation(router: AppRouter): void {
     if (router.history.canGoBack()) router.history.back();
     else exitApp();
   });
-  onDeepLink((href) => void router.navigate({ href }));
+  onDeepLink((href) => void router.navigate({ href: resolveDeepLinkHref(href) }));
   onPushNotificationOpened(({ event_id: eventId }) => {
     if (eventId) void router.navigate({ to: "/events/$eventId", params: { eventId } });
   });

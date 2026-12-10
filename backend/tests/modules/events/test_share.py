@@ -71,6 +71,9 @@ async def test_share_event_preview_published_with_escaping_and_image(
         assert "/media/events/catan.webp" in html_body
         assert 'name="twitter:card" content="summary_large_image"' in html_body
         assert f'/events/{event.id}"' in html_body
+        assert 'property="og:url" content="https://' in html_body
+        assert f'/share/events/{event.id}"' in html_body
+        assert 'property="og:site_name" content="YupiBoard"' in html_body
         assert 'http-equiv="refresh"' in html_body
     finally:
         await db_session.execute(delete(Event).where(Event.id == event.id))
@@ -97,6 +100,7 @@ async def test_share_event_preview_completed_free_without_photo(
         assert "Archive Wingspan — YupiBoard" in response.text
         assert "Free" in response.text
         assert 'property="og:image"' not in response.text
+        assert 'name="twitter:card" content="summary"' in response.text
     finally:
         await db_session.execute(delete(Event).where(Event.id == event.id))
         await db_session.execute(delete(User).where(User.id == organizer.id))

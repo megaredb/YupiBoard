@@ -145,7 +145,9 @@ async def logout(
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     body_data: LogoutRequest | None = None,
     cookie_refresh_token: Annotated[str | None, Cookie(alias="refresh_token")] = None,
-    access_token: Annotated[str | None, Depends(get_optional_token_from_request)] = None,
+    access_token: Annotated[
+        str | None, Depends(get_optional_token_from_request)
+    ] = None,
 ) -> MessageResponse:
     raw_token = (
         body_data.refresh_token if body_data and body_data.refresh_token else None

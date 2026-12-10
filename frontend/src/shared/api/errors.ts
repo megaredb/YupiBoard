@@ -11,8 +11,11 @@ const validationDetailSchema = z.array(
 const errorBodySchema = z.object({
   detail: z.unknown().optional(),
   code: z.string().optional(),
-  banned_until: z.string().optional(),
+  extra: z.unknown().optional(),
 });
+
+/** The backend nests extra context under `extra`, e.g. `{ extra: { banned_until } }`. */
+const banExtraSchema = z.object({ banned_until: z.string() });
 
 /**
  * The only error shape the UI sees. `status` is `null` when no response arrived (offline,
@@ -77,7 +80,7 @@ function parseErrorBody(data: unknown): {
   return {
     detail: body.data.detail,
     code: body.data.code ?? null,
-    bannedUntil: body.data.banned_until ?? null,
+    bannedUntil: banExtraSchema.safeParse(body.data.extra).data?.banned_until ?? null,
   };
 }
 

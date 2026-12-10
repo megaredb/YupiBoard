@@ -24,7 +24,8 @@
 
             <!-- App Links: e-mail flows plus shared event and profile pages. The host comes from
                  VITE_PUBLIC_WEB_URL (see app/build.gradle); verification needs
-                 /.well-known/assetlinks.json on that host. -->
+                 /.well-known/assetlinks.json on that host. The share button sends
+                 /share/events/:id (the Open Graph preview), so that path must open the app too. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -35,6 +36,7 @@
                 <data android:path="/reset-password" />
                 <data android:path="/events" />
                 <data android:pathPrefix="/events/" />
+                <data android:pathPrefix="/share/events/" />
                 <data android:pathPrefix="/users/" />
             </intent-filter>
 

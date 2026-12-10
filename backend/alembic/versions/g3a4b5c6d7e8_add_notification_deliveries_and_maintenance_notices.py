@@ -60,9 +60,7 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(
-        "ix_notification_deliveries_id", "notification_deliveries", ["id"]
-    )
+    op.create_index("ix_notification_deliveries_id", "notification_deliveries", ["id"])
     op.create_index(
         "ix_notification_deliveries_notification_id",
         "notification_deliveries",
@@ -106,9 +104,7 @@ def upgrade() -> None:
             server_default=sa.text("now()"),
             nullable=False,
         ),
-        sa.ForeignKeyConstraint(
-            ["created_by_id"], ["users.id"], ondelete="SET NULL"
-        ),
+        sa.ForeignKeyConstraint(["created_by_id"], ["users.id"], ondelete="SET NULL"),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index("ix_maintenance_notices_id", "maintenance_notices", ["id"])
@@ -120,7 +116,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_index("ix_maintenance_notices_active_ends", table_name="maintenance_notices")
+    op.drop_index(
+        "ix_maintenance_notices_active_ends", table_name="maintenance_notices"
+    )
     op.drop_index("ix_maintenance_notices_id", table_name="maintenance_notices")
     op.drop_table("maintenance_notices")
 
