@@ -76,16 +76,16 @@
       "other": "Інше"
     },
     "otherPlaceholder": "Вкажіть причину відхилення…",
-    "confirm": "Відхилити подію"
+    "confirm": "Відхилити"
   },
   "reports": {
     "pageTitle": "Скарги користувачів",
     "subtitle": "Переглядайте скарги користувачів та відстежуйте порушення організаторів.",
     "unknownUser": "Невідомий користувач",
     "reportedBy": "Скаржник: {{name}}",
-    "viewEventPage": "Сторінка події",
+    "viewEventPage": "До події",
     "strikesBadge": "{{count}} з 3 за 90 днів",
-    "confirmViolation": "Підтвердити порушення",
+    "confirmViolation": "Підтвердити",
     "reject": "Відхилити",
     "reviewed": "Розглянуто",
     "reviewedOn": "Розглянуто {{date}}",
@@ -104,7 +104,7 @@
     },
     "status": {
       "pending": "Очікує",
-      "violationConfirmed": "Порушення підтверджено",
+      "violationConfirmed": "Підтверджено",
       "rejected": "Відхилено"
     },
     "columns": {
@@ -126,14 +126,14 @@
     },
     "search": {
       "label": "Пошук скарг",
-      "placeholder": "Пошук автора, організатора або причини…",
+      "placeholder": "Пошук скарг…",
       "submit": "Шукати"
     },
     "summary": "Показано {{from}}–{{to}} з {{total}} скарг"
   },
   "adminTools": {
-    "pageTitle": "Інструменти адміністратора",
-    "title": "Інструменти адміністратора",
+    "pageTitle": "Адміністрування",
+    "title": "Адміністрування",
     "description": "Керуйте сповіщеннями про технічні роботи та переглядайте журнал аудиту."
   },
   "banDialog": {
@@ -157,10 +157,10 @@
     "actions": {
       "eventApproved": "Подію схвалено",
       "eventRejected": "Подію відхилено",
-      "eventAutoRejected": "Подію відхилено автоматично",
+      "eventAutoRejected": "Подію автовідхилено",
       "userViolationRecorded": "Зафіксовано порушення",
-      "userAutoBanned": "Користувача заблоковано автоматично",
-      "userAutoUnbanned": "Користувача розблоковано автоматично",
+      "userAutoBanned": "Автоблокування",
+      "userAutoUnbanned": "Авторозблокування",
       "userBanned": "Користувача заблоковано",
       "banExpired": "Блокування завершилось",
       "complaintResolved": "Скаргу розглянуто",

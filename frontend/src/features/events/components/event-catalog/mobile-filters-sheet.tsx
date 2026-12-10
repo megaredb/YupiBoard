@@ -57,10 +57,10 @@ function FiltersDraft({
     <div className="space-y-6">
       <CatalogFilterFields value={draft} onChange={setDraft} />
       <div className="flex gap-3 border-t pt-4">
-        <Button variant="outline" size="xl" className="flex-1" onClick={handleClear}>
+        <Button variant="outline" size="xl" className="min-w-0 flex-1" onClick={handleClear}>
           {t("events.filters.clearAll")}
         </Button>
-        <Button size="xl" className="flex-[1.5]" onClick={handleApply}>
+        <Button size="xl" className="min-w-0 flex-[1.5]" onClick={handleApply}>
           {resultCount === null
             ? t("events.filters.show")
             : t("events.filters.showResults", { count: resultCount })}

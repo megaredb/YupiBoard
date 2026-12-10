@@ -1,12 +1,12 @@
 {
   "open": "Відкрити сповіщення",
   "title": "Сповіщення",
-  "viewAll": "Переглянути всі",
+  "viewAll": "Усі",
   "emptyTitle": "Сповіщень поки немає",
   "emptyDescription": "Ми повідомимо вас, коли з'явиться щось важливе.",
   "entryFee": "Вартість: {{amount}} грн (оплата на місці після прибуття)",
   "entryFree": "Вартість: безкоштовно",
-  "viewEvent": "Переглянути подію",
+  "viewEvent": "До події",
   "reason": "Причина: {{reason}}",
   "pushChannel": {
     "name": "Бронювання та події",
@@ -100,8 +100,8 @@
     "tabs": {
       "label": "Категорії сповіщень",
       "all": "Усі",
-      "requests": "Заявки та підтвердження",
-      "updates": "Оновлення подій",
+      "requests": "Заявки",
+      "updates": "Оновлення",
       "system": "Системні"
     },
     "today": "Сьогодні",
@@ -109,7 +109,7 @@
     "newCount_few": "{{count}} нові",
     "newCount_many": "{{count}} нових",
     "newCount_other": "{{count}} нових",
-    "markAllRead": "Позначити всі прочитаними",
+    "markAllRead": "Прочитати всі",
     "summary": "Показано {{from}}–{{to}} з {{total}} сповіщень",
     "emptyFilteredTitle": "У цій категорії порожньо",
     "emptyFilteredDescription": "Спробуйте іншу категорію."

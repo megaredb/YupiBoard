@@ -65,11 +65,11 @@
     "km": "{{km}} км",
     "clear": "Скинути фільтри",
     "clearAll": "Скинути все",
-    "show": "Показати результати",
-    "showResults_one": "Показати {{count}} результат",
-    "showResults_few": "Показати {{count}} результати",
-    "showResults_many": "Показати {{count}} результатів",
-    "showResults_other": "Показати {{count}} результату",
+    "show": "Показати",
+    "showResults_one": "Показати {{count}} подію",
+    "showResults_few": "Показати {{count}} події",
+    "showResults_many": "Показати {{count}} подій",
+    "showResults_other": "Показати {{count}} події",
     "date": "Дата",
     "dateFrom": "З",
     "dateTo": "По",
@@ -160,7 +160,7 @@
     "appliedDescription": "Організатор незабаром її розгляне.",
     "cancelled": "Бронювання скасовано",
     "players": "Гравці",
-    "awaitingAttendance": "Очікує відмітки присутності",
+    "awaitingAttendance": "Очікує відмітки",
     "playersJoinedTotal": "Гравців: {{count}} з {{total}}",
     "joinWaitlist": "Стати в чергу",
     "waitlisted": "Ви в черзі",
@@ -190,10 +190,10 @@
     },
     "fields": {
       "title": "Назва події",
-      "titlePlaceholder": "наприклад, вечір Catan із доповненнями",
+      "titlePlaceholder": "напр., вечір Catan",
       "titleHint": "{{min}}–{{max}} символів",
       "gameTitle": "Назва гри",
-      "gameTitlePlaceholder": "наприклад, Catan, Dune: Imperium, Wingspan…",
+      "gameTitlePlaceholder": "напр., Catan, Wingspan…",
       "description": "Опис",
       "descriptionPlaceholder": "У що гратимете, рівень досвіду, правила, що взяти з собою…",
       "date": "Дата",
@@ -299,7 +299,7 @@
     "eventsPlayed_other": "Зіграв у {{count}} подіях"
   },
   "cancelEvent": {
-    "button": "Скасувати подію",
+    "button": "Скасувати",
     "cancelled": "Подію скасовано",
     "failed": "Не вдалося скасувати подію. Спробуйте ще раз.",
     "dialog": {
@@ -313,7 +313,7 @@
     }
   },
   "completeEvent": {
-    "button": "Завершити подію",
+    "button": "Завершити",
     "completed": "Подію завершено",
     "failed": "Не вдалося завершити подію. Спробуйте ще раз.",
     "dialog": {
@@ -353,7 +353,7 @@
     "cancelled": "Скасовано"
   },
   "report": {
-    "button": "Поскаржитися на подію",
+    "button": "Поскаржитися",
     "submitted": "Вашу скаргу надіслано на розгляд модерації.",
     "alreadyReported": "Ви вже надсилали скаргу на цю подію.",
     "notEligible": "Ви не можете поскаржитися на цю подію.",
@@ -363,7 +363,7 @@
       "description": "Розкажіть, що не так із подією «{{title}}». Команда модерації розгляне вашу скаргу анонімно.",
       "reasonsLabel": "Причина (обов'язково)",
       "otherPlaceholder": "Додайте деталі, які допоможуть нам розглянути скаргу…",
-      "confirm": "Надіслати скаргу"
+      "confirm": "Поскаржитися"
     },
     "reasons": {
       "inappropriateContent": "Неприйнятний контент",

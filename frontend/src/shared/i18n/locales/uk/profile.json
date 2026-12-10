@@ -68,8 +68,8 @@
   },
   "public": {
     "pageTitle": "Профіль гравця",
-    "hostedEvents": "Організовані події ({{count}})",
-    "joinedEvents": "Участь у подіях ({{count}})",
+    "hostedEvents": "Організовані ({{count}})",
+    "joinedEvents": "Участь ({{count}})",
     "upcomingHostedBy": "Ігри від {{name}}",
     "upcomingJoinedBy": "Ігри за участю {{name}}",
     "noHostedEvents": "Немає організованих подій",
@@ -77,7 +77,7 @@
     "noJoinedEvents": "Немає подій за участю гравця",
     "noJoinedEventsDescription": "Цей гравець ще не долучився до жодної події.",
     "unnamedUser": "Гравець YupiBoard",
-    "subscribeToUpdates": "Підписатися на оновлення",
+    "subscribeToUpdates": "Підписатися",
     "unsubscribe": "Відписатися",
     "subscribedToast": "Ви підписалися",
     "unsubscribedToast": "Ви відписалися",
@@ -104,7 +104,7 @@
   "deleteAccount": {
     "title": "Видалити мій профіль",
     "description": "Профіль, бронювання та обране буде видалено, а ви вийдете з акаунта. Це незворотно.",
-    "action": "Видалити мій профіль",
+    "action": "Видалити профіль",
     "confirmTitle": "Видалити ваш профіль?",
     "confirmDescription": "Це остаточно видалить ваш профіль YupiBoard. Відновити його буде неможливо.",
     "confirm": "Так, видалити профіль",

@@ -1,12 +1,12 @@
 {
   "open": "Open notifications",
   "title": "Notifications",
-  "viewAll": "View All",
+  "viewAll": "View all",
   "emptyTitle": "No notifications yet",
   "emptyDescription": "We'll notify you when something important arrives.",
   "entryFee": "Entry fee: {{amount}} UAH (Pay at venue after arrival)",
   "entryFree": "Entry fee: Free",
-  "viewEvent": "View event details",
+  "viewEvent": "View event",
   "reason": "Reason: {{reason}}",
   "pushChannel": {
     "name": "Bookings and events",
@@ -100,13 +100,13 @@
     "tabs": {
       "label": "Notification categories",
       "all": "All",
-      "requests": "Requests & Approvals",
-      "updates": "Event Updates",
+      "requests": "Requests",
+      "updates": "Updates",
       "system": "System"
     },
     "today": "Today",
     "newCount": "{{count}} new",
-    "markAllRead": "Mark all as read",
+    "markAllRead": "Mark all read",
     "summary": "Showing {{from}}–{{to}} of {{total}} notifications",
     "emptyFilteredTitle": "Nothing in this category",
     "emptyFilteredDescription": "Try another category."
