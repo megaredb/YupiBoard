@@ -7,11 +7,18 @@ import { ProfileDetailsList } from "@/features/profile/components/profile-detail
 interface ProfileDetailsProps {
   user: UserRead;
   onEdit: () => void;
+  onChangeEmail: () => void;
   onChangePassword: () => void;
   className?: string;
 }
 
-export function ProfileDetails({ user, onEdit, onChangePassword, className }: ProfileDetailsProps) {
+export function ProfileDetails({
+  user,
+  onEdit,
+  onChangeEmail,
+  onChangePassword,
+  className,
+}: ProfileDetailsProps) {
   const { t } = useTranslation();
 
   return (
@@ -29,7 +36,11 @@ export function ProfileDetails({ user, onEdit, onChangePassword, className }: Pr
             {t("common.edit")}
           </Button>
         </div>
-        <ProfileDetailsList user={user} onChangePassword={onChangePassword} />
+        <ProfileDetailsList
+          user={user}
+          onChangeEmail={onChangeEmail}
+          onChangePassword={onChangePassword}
+        />
       </Card.Content>
     </Card>
   );

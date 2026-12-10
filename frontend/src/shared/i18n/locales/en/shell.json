@@ -6,6 +6,7 @@
   "login": "Log in",
   "register": "Register",
   "backToEvents": "All events",
+  "maintenanceWindow": "({{start}} – {{end}})",
   "nav": {
     "label": "Main",
     "events": "Events",
@@ -15,6 +16,7 @@
     "profile": "Profile",
     "moderation": "Moderation",
     "reports": "Reports",
+    "adminTools": "Admin tools",
     "userPages": "User pages"
   },
   "userMenu": {

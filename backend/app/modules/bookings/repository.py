@@ -231,6 +231,35 @@ class BookingRepository(BaseRepository[Booking]):
         )
         return bool(count)
 
+    async def has_started_booking_in_attendance_window(
+        self, user_id: uuid.UUID, now: datetime
+    ) -> bool:
+        from app.modules.events.models import REVIEW_WINDOW
+
+        cutoff = now - REVIEW_WINDOW
+        count = await self.session.scalar(
+            select(func.count(Booking.id))
+            .select_from(Booking)
+            .join(Event, Event.id == Booking.event_id)
+            .where(
+                Booking.user_id == user_id,
+                Booking.status.in_(
+                    (
+                        BookingStatus.CONFIRMED,
+                        BookingStatus.ATTENDED,
+                        BookingStatus.NO_SHOW,
+                    )
+                ),
+                Event.is_deleted.is_(False),
+                Event.status.in_(
+                    (EventStatus.PUBLISHED, EventStatus.ONGOING, EventStatus.COMPLETED)
+                ),
+                Event.start_datetime <= now,
+                Event.end_datetime > cutoff,
+            )
+        )
+        return bool(count)
+
     async def list_active_upcoming_for_user(
         self, user_id: uuid.UUID
     ) -> Sequence[Booking]:

@@ -1,5 +1,6 @@
 export { loadModerationQueue } from "@/features/moderation/api/load-moderation-queue";
 export { loadReportsQueue } from "@/features/moderation/api/load-reports-queue";
+export { BanUserButton } from "@/features/moderation/components/ban-user-button";
 export { ModerationPanel } from "@/features/moderation/components/moderation-panel";
 export { useIsModerating } from "@/features/moderation/hooks/use-is-moderating";
 export { ModerationQueuePage } from "@/features/moderation/pages/moderation-queue-page";

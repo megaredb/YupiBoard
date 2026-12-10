@@ -51,6 +51,7 @@ class NotificationService:
         if data.dedup_key is not None:
             kwargs["dedup_key"] = data.dedup_key
         notification = await self.notification_repo.create_notification(**kwargs)
+        await self._create_deliveries([notification])
         await self._publish_created(notification)
         await self._enqueue_push([notification], [data])
         return notification
@@ -109,11 +110,34 @@ class NotificationService:
             notifications = await self.notification_repo.create_many_dedup(rows)
             matched_items = [by_id[n.id] for n in notifications if n.id in by_id]
 
+        await self._create_deliveries(notifications)
         for notification in notifications:
             await self._publish_created(notification)
         if notifications and len(matched_items) == len(notifications):
             await self._enqueue_push(notifications, matched_items)
         return notifications
+
+    async def _create_deliveries(
+        self, notifications: Sequence[Notification]
+    ) -> None:
+        """Persist per-device push deliveries in the same transaction (SRS 3.2.14 / BR-21)."""
+        if not notifications or not hasattr(self.notification_repo, "session"):
+            return
+        try:
+            from sqlalchemy.ext.asyncio import AsyncSession
+
+            session = getattr(self.notification_repo, "session", None)
+            if not isinstance(session, AsyncSession):
+                return
+            from app.modules.notifications.delivery_repository import (
+                NotificationDeliveryRepository,
+            )
+
+            await NotificationDeliveryRepository(session).create_for_notifications(
+                notifications
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Failed to record notification deliveries: %s", exc)
 
     async def _publish_created(self, notification: Notification) -> None:
         if getattr(notification, "id", None) is None:

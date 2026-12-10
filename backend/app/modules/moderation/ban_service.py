@@ -24,6 +24,7 @@ from app.modules.moderation.repository import (
 )
 from app.modules.notifications.enums import NotificationType
 from app.modules.notifications.push_copy import PushCopy
+from app.modules.notifications.push_repository import PushDeviceRepository
 from app.modules.notifications.schemas import NotificationCreate
 from app.modules.notifications.service import NotificationService
 from app.modules.users.enums import UserStatus
@@ -48,6 +49,7 @@ class BanManagementService:
         event_repo: EventRepository,
         booking_repo: BookingRepository,
         notification_service: NotificationService,
+        push_device_repo: PushDeviceRepository | None = None,
     ) -> None:
         self.user_repo = user_repo
         self.ban_repo = ban_repo
@@ -58,6 +60,7 @@ class BanManagementService:
         self.event_repo = event_repo
         self.booking_repo = booking_repo
         self.notification_service = notification_service
+        self.push_device_repo = push_device_repo
 
     async def submit_complaint(
         self, *, event_id: uuid.UUID, author: User, reason: str
@@ -156,13 +159,13 @@ class BanManagementService:
                 complaint_id=complaint.id,
             )
             counted = await self.complaint_repo.get_counted_for_auto_ban(user.id, now)
-            if len(counted) == 3 and not user.is_superuser:
+            if len(counted) >= 3 and not user.is_superuser:
                 new_ban = await self._issue_ban(
                     user=user,
                     admin_id=None,
                     reason="Automatic ban: 3 confirmed violations within 90 days",
                     now=now,
-                    complaints=counted,
+                    complaints=counted[:3],
                 )
             else:
                 # A ban sends its own notice once its effects are processed.
@@ -239,6 +242,8 @@ class BanManagementService:
             session_version=user.session_version + 1,
         )
         await self.refresh_token_repo.revoke_all_for_user(user.id)
+        if self.push_device_repo is not None:
+            await self.push_device_repo.delete_all_for_user(user.id)
         for complaint in complaints:
             await self.complaint_repo.update(complaint, ban_id=ban.id)
         await self.audit_repo.create_log(
@@ -248,6 +253,8 @@ class BanManagementService:
             target_id=user.id,
             justification_reason=reason,
         )
+        # SRS V1.4 (3.2.24 / BR-18): apply event & booking cancellations atomically in the ban operation.
+        await self._apply_ban_effects(ban, now, user=user)
         return ban
 
     async def expire_bans(self, at: datetime | None = None) -> int:
@@ -297,59 +304,65 @@ class BanManagementService:
                 )
         return unbanned_count
 
-    async def process_pending_effects(self, at: datetime | None = None) -> int:
-        now = at or datetime.now(UTC)
-        pending = await self.ban_repo.lock_pending_effects()
+    async def _apply_ban_effects(
+        self, ban: AccountBan, now: datetime, *, user: User | None = None
+    ) -> None:
         booking_service = BookingService(
             booking_repo=self.booking_repo,
             event_repo=self.event_repo,
             notification_service=self.notification_service,
         )
-        for ban in pending:
-            await self._cancel_banned_organizer_events(ban.user_id, now)
-            bookings = await self.booking_repo.list_active_upcoming_for_user(
-                ban.user_id
+        if self.push_device_repo is not None:
+            await self.push_device_repo.delete_all_for_user(ban.user_id)
+        await self._cancel_banned_organizer_events(ban.user_id, now)
+        bookings = await self.booking_repo.list_active_upcoming_for_user(ban.user_id)
+        for booking in bookings:
+            await booking_service.cancel_for_account_ban(
+                booking.event_id,
+                booking.id,
+                ban.user_id,
+                now,
             )
-            for booking in bookings:
-                await booking_service.cancel_for_account_ban(
-                    booking.event_id,
-                    booking.id,
-                    ban.user_id,
-                    now,
-                )
+        if user is None:
             user = await self.user_repo.get_by_id(ban.user_id)
-            if (
-                ban.is_active
-                and user is not None
-                and user.status == UserStatus.BANNED
-                and user.banned_until == ban.expires_at
-                and now < ban.expires_at
-            ):
-                try:
-                    await self.notification_service.notify(
-                        NotificationCreate(
-                            user_id=ban.user_id,
-                            notification_type=NotificationType.ACCOUNT_TEMPORARILY_BANNED,
-                            title="Account temporarily banned",
-                            message=(
-                                "Your account has been temporarily banned for 30 days "
-                                f"until {ban.expires_at.isoformat()}."
-                            ),
-                            metadata_payload={
-                                "ban_id": str(ban.id),
-                                "banned_until": ban.expires_at.isoformat(),
-                            },
-                            dedup_key=f"ACCOUNT_TEMPORARILY_BANNED:{ban.id}",
-                            push_copy=PushCopy(),
-                        )
+        if (
+            ban.is_active
+            and user is not None
+            and user.status == UserStatus.BANNED
+            and user.banned_until == ban.expires_at
+            and now < ban.expires_at
+        ):
+            try:
+                await self.notification_service.notify(
+                    NotificationCreate(
+                        user_id=ban.user_id,
+                        notification_type=NotificationType.ACCOUNT_TEMPORARILY_BANNED,
+                        title="Account temporarily banned",
+                        message=(
+                            "Your account has been temporarily banned for 30 days "
+                            f"until {ban.expires_at.isoformat()}."
+                        ),
+                        metadata_payload={
+                            "ban_id": str(ban.id),
+                            "banned_until": ban.expires_at.isoformat(),
+                        },
+                        dedup_key=f"ACCOUNT_TEMPORARILY_BANNED:{ban.id}",
+                        push_copy=PushCopy(),
                     )
-                except Exception:
-                    logger.exception(
-                        "Could not notify user %s about account ban %s",
-                        ban.user_id,
-                        ban.id,
-                    )
-            await self.ban_repo.update(ban, effects_processed_at=now)
+                )
+            except Exception:
+                logger.exception(
+                    "Could not notify user %s about account ban %s",
+                    ban.user_id,
+                    ban.id,
+                )
+        await self.ban_repo.update(ban, effects_processed_at=now)
+
+    async def process_pending_effects(self, at: datetime | None = None) -> int:
+        now = at or datetime.now(UTC)
+        pending = await self.ban_repo.lock_pending_effects()
+        for ban in pending:
+            await self._apply_ban_effects(ban, now)
         return len(pending)
 
     async def _cancel_banned_organizer_events(

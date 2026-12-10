@@ -126,3 +126,8 @@ class EmailChangeRequest(BaseModel):
 
 class AcceptTermsRequest(BaseModel):
     terms_version: str = Field(min_length=1, max_length=20)
+
+
+class DeleteAccountRequest(BaseModel):
+    password: str | None = Field(default=None, max_length=128)
+    google_id_token: str | None = Field(default=None, max_length=4096)

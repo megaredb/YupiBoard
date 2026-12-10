@@ -145,30 +145,61 @@ async def test_refresh_token_edge_cases(
 async def test_email_verification_flow(
     async_client: AsyncClient, db_session: AsyncSession
 ) -> None:
-    email = f"verify_{uuid.uuid4().hex[:8]}@example.com"
-    reg = await async_client.post(
-        "/api/v1/auth/register",
-        json={
-            "email": email,
-            "password": "password123",
-            "first_name": "Verify",
-            "last_name": "User",
-        },
-    )
-    user_data = reg.json()["user"]
-    assert user_data["is_verified"] is False
-    user_id = user_data["id"]
+    from unittest.mock import AsyncMock, patch
 
-    # Valid token verification
-    token = create_action_token(subject=user_id, action="verify_email")
-    v_res = await async_client.post("/api/v1/auth/verify-email", json={"token": token})
+    from app.core.mail import MailService
+
+    sent_tokens: list[str] = []
+
+    async def capture_verify(_email: str, token: str) -> None:
+        sent_tokens.append(token)
+
+    email = f"verify_{uuid.uuid4().hex[:8]}@example.com"
+    with patch.object(
+        MailService, "send_verification_email", new=AsyncMock(side_effect=capture_verify)
+    ):
+        reg = await async_client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": email,
+                "password": "password123",
+                "first_name": "Verify",
+                "last_name": "User",
+            },
+        )
+        assert reg.status_code == 201
+        user_data = reg.json()["user"]
+        access_token = reg.json()["access_token"]
+        assert user_data["is_verified"] is False
+        user_id = user_data["id"]
+        first_token = sent_tokens[-1]
+
+        # Resending invalidates the previous verification token (SRS BR-15)
+        resend = await async_client.post(
+            "/api/v1/auth/resend-verification",
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+        assert resend.status_code == 200
+        second_token = sent_tokens[-1]
+        assert second_token != first_token
+
+    old_res = await async_client.post(
+        "/api/v1/auth/verify-email", json={"token": first_token}
+    )
+    assert old_res.status_code == 400
+
+    # Valid newest token succeeds once
+    v_res = await async_client.post(
+        "/api/v1/auth/verify-email", json={"token": second_token}
+    )
     assert v_res.status_code == 200
     assert v_res.json()["is_verified"] is True
 
-    # Re-verifying returns verified user
-    v_re = await async_client.post("/api/v1/auth/verify-email", json={"token": token})
-    assert v_re.status_code == 200
-    assert v_re.json()["is_verified"] is True
+    # Reusing the same token is rejected (single-use per SRS BR-15)
+    v_re = await async_client.post(
+        "/api/v1/auth/verify-email", json={"token": second_token}
+    )
+    assert v_re.status_code == 400
 
     # Invalid action token returns 400
     bad_token = create_action_token(subject=user_id, action="wrong_action")

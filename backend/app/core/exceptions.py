@@ -44,19 +44,30 @@ class UnauthorizedException(AppException):
 
 class ForbiddenException(AppException):
     def __init__(
-        self, detail: str = "Not enough permissions", code: str | None = None
+        self,
+        detail: str = "Not enough permissions",
+        code: str | None = None,
+        extra: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(
-            status_code=status.HTTP_403_FORBIDDEN, detail=detail, code=code
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=detail,
+            code=code,
+            extra=extra,
         )
 
 
 ACCOUNT_BANNED_CODE = "account_banned"
+TERMS_ACCEPTANCE_REQUIRED_CODE = "terms_acceptance_required"
 
 
 class AccountBannedException(ForbiddenException):
-    def __init__(self, detail: str = "Account is banned") -> None:
-        super().__init__(detail=detail, code=ACCOUNT_BANNED_CODE)
+    def __init__(
+        self,
+        detail: str = "Account is banned",
+        extra: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(detail=detail, code=ACCOUNT_BANNED_CODE, extra=extra)
 
 
 class ConflictException(AppException):

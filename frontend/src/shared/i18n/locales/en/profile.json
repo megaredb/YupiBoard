@@ -11,9 +11,10 @@
   "changePhoto": "Change photo",
   "photoHint": "JPEG/PNG under 2 MB",
   "bioHint": "Tell others about your board game preferences…",
-  "emailLinkedNote": "Your email cannot be changed",
+  "emailLinkedNote": "To change your email, use Account details",
   "locationHint": "Events are searched around this city",
   "passwordMasked": "••••••••",
+  "changeEmail": "Change email",
   "changePassword": "Change password",
   "saveChanges": "Save changes",
   "updatedMessage": "Profile updated",
@@ -28,6 +29,17 @@
     "location": "Location",
     "city": "City",
     "password": "Password"
+  },
+  "emailDialog": {
+    "title": "Change email",
+    "description": "Enter your new email address. We'll send a confirmation link to verify it.",
+    "newEmail": "New email",
+    "currentPassword": "Current password",
+    "submit": "Send confirmation link",
+    "sent": "Confirmation link sent to your new email",
+    "invalidRequest": "Please check your current password and new email.",
+    "emailTaken": "This email is already registered.",
+    "failed": "Could not request email change. Please try again."
   },
   "passwordDialog": {
     "title": "Change password",
@@ -92,8 +104,10 @@
     "confirmTitle": "Delete your profile?",
     "confirmDescription": "This permanently deletes your YupiBoard profile. You won't be able to restore it.",
     "confirm": "Yes, delete my profile",
+    "passwordLabel": "Current password",
+    "invalidPassword": "The current password is incorrect.",
     "deleted": "Your profile was deleted",
     "failed": "Couldn't delete your profile. Please try again.",
-    "hasActiveEvents": "Cancel or finish your events before deleting your profile."
+    "hasActiveEvents": "You cannot delete your profile while participating in or hosting an ongoing event or within its 48-hour attendance window."
   }
 }

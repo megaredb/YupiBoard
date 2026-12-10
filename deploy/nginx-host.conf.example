@@ -1,0 +1,60 @@
+# Ready-to-paste Nginx server block for your existing VPS reverse proxy.
+# Replace `yupiboard.example.com` with your real subdomain and point SSL paths to your cert.
+#
+# Option A (Host Nginx on the VPS):
+#   Proxy directly to http://127.0.0.1:8088 (matching APP_PORT in .env).
+#
+# Option B (Nginx running inside another Docker container on the VPS):
+#   1. Create `compose.proxy.override.yml` on the VPS attaching `frontend` to your proxy's
+#      external Docker network (see deploy/DEPLOY.md).
+#   2. Replace `http://127.0.0.1:8088` below with `http://yupiboard-frontend:80`.
+
+map $http_upgrade $yupiboard_connection_upgrade {
+    default upgrade;
+    ""      close;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name yupiboard.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name yupiboard.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/yupiboard.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/yupiboard.example.com/privkey.pem;
+
+    client_max_body_size 10m;
+
+    # SSE streams (event updates + live notifications): disable proxy buffering.
+    location ~ ^/api/v1/(events/[^/]+/stream|notifications/stream)$ {
+        proxy_pass http://127.0.0.1:8088;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 3600s;
+    }
+
+    # SPA, REST API (/api/), media (/media/), OG share (/share/), and optional Mailpit (/mailpit/).
+    location / {
+        proxy_pass http://127.0.0.1:8088;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $yupiboard_connection_upgrade;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 60s;
+    }
+}

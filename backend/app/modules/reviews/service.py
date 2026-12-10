@@ -17,13 +17,10 @@ from app.modules.users.models import User
 from app.modules.users.repository import UserRepository
 
 
-# Reviews open with attendance marking, at the event start, so players present at the
-# table can be rated (and rate the organizer) without waiting for the event to end.
+# Reviews open once the event starts (and remain open after Event End, including
+# for participants auto-marked as Attended at the 48-hour attendance deadline; SRS 3.2.21).
 def _is_window_open(event: Event, now: datetime) -> bool:
-    return (
-        event.status not in NOT_HELD_EVENT_STATUSES
-        and event.start_datetime <= now <= event.review_deadline
-    )
+    return event.status not in NOT_HELD_EVENT_STATUSES and event.start_datetime <= now
 
 
 def _ensure_window_open(event: Event, now: datetime) -> None:
@@ -31,10 +28,6 @@ def _ensure_window_open(event: Event, now: datetime) -> None:
         raise BadRequestException("This event did not take place")
     if now < event.start_datetime:
         raise BadRequestException("Reviews open once the event starts")
-    if now > event.review_deadline:
-        raise BadRequestException(
-            "Review window is closed (48 hours after the event end)"
-        )
 
 
 class ReviewService:

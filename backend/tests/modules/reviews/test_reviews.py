@@ -186,14 +186,15 @@ async def test_player_rating_before_event_start_is_rejected() -> None:
 
 
 @pytest.mark.asyncio
-async def test_review_after_48h_window_is_rejected() -> None:
+async def test_review_after_48h_attendance_deadline_remains_allowed() -> None:
     organizer = User(id=uuid.uuid7(), email="org@example.com")
     player = User(id=uuid.uuid7(), email="p@example.com")
     event = _event(organizer.id, end_offset=timedelta(hours=-49))
     service, _, _ = _service(event, BookingStatus.ATTENDED, organizer)
 
-    with pytest.raises(BadRequestException, match="Review window is closed"):
-        await service.rate_organizer(event.id, player, 5)
+    # SRS 3.2.21 / 3.2.22: players auto-attended at the 48h deadline can still rate.
+    review = await service.rate_organizer(event.id, player, 5)
+    assert review.score == 5
 
 
 @pytest.mark.asyncio
@@ -267,10 +268,14 @@ async def test_get_my_reviews_reports_window_and_permission() -> None:
     assert can_review is True
     assert reviews == []
 
-    closed = _event(organizer.id, end_offset=timedelta(hours=-50))
-    service, review_repo, _ = _service(closed, BookingStatus.ATTENDED, organizer)
+    not_started = _event(
+        organizer.id,
+        end_offset=timedelta(hours=5),
+        status=EventStatus.PUBLISHED,
+    )
+    service, review_repo, _ = _service(not_started, BookingStatus.ATTENDED, organizer)
     review_repo.list_by_reviewer.return_value = []
-    _, can_review, _ = await service.get_my_reviews(closed.id, organizer)
+    _, can_review, _ = await service.get_my_reviews(not_started.id, organizer)
     assert can_review is False
 
 

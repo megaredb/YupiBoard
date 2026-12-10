@@ -21,8 +21,12 @@ async function unregisterPushDevice(): Promise<void> {
 
 async function revokeRefreshToken(): Promise<void> {
   const refreshToken = sessionTokenStore.getRefreshToken();
+  const pushToken = getPushToken();
   try {
-    await logoutApiV1AuthLogoutPost(refreshToken ? { refresh_token: refreshToken } : {});
+    await logoutApiV1AuthLogoutPost({
+      ...(refreshToken ? { refresh_token: refreshToken } : {}),
+      ...(pushToken ? { push_token: pushToken } : {}),
+    });
   } catch {
     // Server unreachable: the local session still ends.
   }

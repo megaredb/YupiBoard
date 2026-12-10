@@ -187,7 +187,7 @@ _MESSAGES: dict[PushLanguage, dict[NotificationType | PushVariant, str]] = {
         NotificationType.NEW_EVENT_FROM_FOLLOWED: (
             "{host} опублікував(ла) нову подію: «{event}»."
         ),
-        NotificationType.PROMOTION_ACTIVATED: "Подію «{event}» тепер просувається.",
+        NotificationType.PROMOTION_ACTIVATED: "Подія «{event}» тепер просувається.",
         NotificationType.PROMOTION_FAILED: (
             "Оплата не пройшла, просування події не активовано."
         ),

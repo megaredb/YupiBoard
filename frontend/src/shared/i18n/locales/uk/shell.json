@@ -6,6 +6,7 @@
   "login": "Увійти",
   "register": "Реєстрація",
   "backToEvents": "Усі події",
+  "maintenanceWindow": "({{start}} – {{end}})",
   "nav": {
     "label": "Головна навігація",
     "events": "Події",
@@ -15,6 +16,7 @@
     "profile": "Профіль",
     "moderation": "Модерація",
     "reports": "Скарги",
+    "adminTools": "Інструменти",
     "userPages": "Сторінки користувача"
   },
   "userMenu": {

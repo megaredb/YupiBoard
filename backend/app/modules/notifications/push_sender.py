@@ -58,9 +58,20 @@ def _is_dead_token(error: Exception | None) -> bool:
     )
 
 
-async def send_push_messages(messages: Sequence[PushMessage]) -> set[str]:
-    """Sends the messages and returns the tokens FCM reported as no longer valid."""
+@dataclass(frozen=True, slots=True)
+class PushSendOutcome:
+    sent_tokens: set[str]
+    dead_tokens: set[str]
+    failed_errors: dict[str, str]
+
+
+async def send_push_messages_detailed(
+    messages: Sequence[PushMessage],
+) -> PushSendOutcome:
+    """Sends messages and classifies each token as sent, dead, or transiently failed."""
+    sent_tokens: set[str] = set()
     dead_tokens: set[str] = set()
+    failed_errors: dict[str, str] = {}
     app = _get_app()
     for start in range(0, len(messages), FCM_BATCH_SIZE):
         batch = messages[start : start + FCM_BATCH_SIZE]
@@ -69,9 +80,21 @@ async def send_push_messages(messages: Sequence[PushMessage]) -> set[str]:
         )
         for message, result in zip(batch, response.responses, strict=True):
             if result.success:
-                continue
-            if _is_dead_token(result.exception):
+                sent_tokens.add(message.token)
+            elif _is_dead_token(result.exception):
                 dead_tokens.add(message.token)
             else:
-                logger.warning("FCM push failed: %s", result.exception)
-    return dead_tokens
+                err_msg = str(result.exception) if result.exception else "Unknown FCM error"
+                failed_errors[message.token] = err_msg
+                logger.warning("FCM push failed: %s", err_msg)
+    return PushSendOutcome(
+        sent_tokens=sent_tokens,
+        dead_tokens=dead_tokens,
+        failed_errors=failed_errors,
+    )
+
+
+async def send_push_messages(messages: Sequence[PushMessage]) -> set[str]:
+    """Sends the messages and returns the tokens FCM reported as no longer valid."""
+    outcome = await send_push_messages_detailed(messages)
+    return outcome.dead_tokens

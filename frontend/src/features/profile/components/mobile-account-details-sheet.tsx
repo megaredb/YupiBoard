@@ -9,6 +9,7 @@ interface MobileAccountDetailsSheetProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onEdit: () => void;
+  onChangeEmail: () => void;
   onChangePassword: () => void;
 }
 
@@ -18,6 +19,7 @@ export function MobileAccountDetailsSheet({
   isOpen,
   onOpenChange,
   onEdit,
+  onChangeEmail,
   onChangePassword,
 }: MobileAccountDetailsSheetProps) {
   const { t } = useTranslation();
@@ -30,7 +32,11 @@ export function MobileAccountDetailsSheet({
       closeLabel={t("common.close")}
     >
       <div className="space-y-4">
-        <ProfileDetailsList user={user} onChangePassword={onChangePassword} />
+        <ProfileDetailsList
+          user={user}
+          onChangeEmail={onChangeEmail}
+          onChangePassword={onChangePassword}
+        />
         <Button type="button" size="xl" className="w-full" onClick={onEdit}>
           {t("profile.editProfile")}
         </Button>

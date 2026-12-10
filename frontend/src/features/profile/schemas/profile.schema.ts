@@ -15,6 +15,9 @@ const profileBaseSchema = z.object({
 
 /** Field names match `UserUpdate`, so server field errors map back one to one (FORM-6). */
 export const completeProfileSchema = profileBaseSchema.extend({
+  isAdult: z.boolean().refine((value) => value, {
+    message: "validation.ageRequired" satisfies TranslationKey,
+  }),
   acceptedTerms: z.boolean().refine((value) => value, {
     message: "validation.termsRequired" satisfies TranslationKey,
   }),

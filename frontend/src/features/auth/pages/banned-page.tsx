@@ -2,15 +2,24 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/shared/lib/cn";
+import { formatShortDateTime } from "@/shared/lib/format/format-date";
 import { buttonVariants } from "@/shared/ui/button-variants";
 
 const route = getRouteApi("/banned");
 const DEFAULT_BAN_DAYS = 30;
 
+function formatBannedUntil(until: string | undefined): string | null {
+  if (!until) return null;
+  const parsed = new Date(until);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return formatShortDateTime(until);
+}
+
 export function BannedPage() {
   const { t } = useTranslation();
-  const { source } = route.useSearch();
+  const { source, until } = route.useSearch();
   const isSessionEnded = source === "session";
+  const formattedUntil = formatBannedUntil(until);
 
   return (
     <div className="flex min-h-dvh items-center justify-center bg-background px-4 py-12">
@@ -21,13 +30,21 @@ export function BannedPage() {
 
         <h1 className="mt-6 text-xl font-bold text-foreground">{t("auth.banned.title")}</h1>
 
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          {isSessionEnded
-            ? t("auth.banned.sessionDescriptionPrefix")
-            : t("auth.banned.loginDescriptionPrefix")}{" "}
-          <span className="font-semibold text-primary">{DEFAULT_BAN_DAYS}</span>{" "}
-          {t("auth.banned.descriptionSuffix")}
-        </p>
+        {formattedUntil ? (
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            {isSessionEnded
+              ? t("auth.banned.sessionUntilDescription", { until: formattedUntil })
+              : t("auth.banned.loginUntilDescription", { until: formattedUntil })}
+          </p>
+        ) : (
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            {isSessionEnded
+              ? t("auth.banned.sessionDescriptionPrefix")
+              : t("auth.banned.loginDescriptionPrefix")}{" "}
+            <span className="font-semibold text-primary">{DEFAULT_BAN_DAYS}</span>{" "}
+            {t("auth.banned.descriptionSuffix")}
+          </p>
+        )}
 
         <div className="mt-7">
           <Link

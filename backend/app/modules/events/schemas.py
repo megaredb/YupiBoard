@@ -5,6 +5,7 @@ from enum import StrEnum
 from typing import Annotated
 
 from pydantic import (
+    AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
@@ -46,8 +47,8 @@ class EventCreate(BaseModel):
     city: str = Field(min_length=1, max_length=100)
     lat: Latitude | None = None
     lon: Longitude | None = None
-    start_datetime: datetime
-    end_datetime: datetime | None = None
+    start_datetime: AwareDatetime
+    end_datetime: AwareDatetime | None = None
     min_players: int = Field(default=1, ge=1, le=20)
     max_players: int = Field(ge=1, le=20)
     entry_cost: Decimal = Field(default=Decimal("0.00"), ge=Decimal("0.00"))
@@ -81,8 +82,8 @@ class EventUpdate(BaseModel):
     city: str | None = Field(default=None, min_length=1, max_length=100)
     lat: Latitude | None = None
     lon: Longitude | None = None
-    start_datetime: datetime | None = None
-    end_datetime: datetime | None = None
+    start_datetime: AwareDatetime | None = None
+    end_datetime: AwareDatetime | None = None
     min_players: int | None = Field(default=None, ge=1, le=20)
     max_players: int | None = Field(default=None, ge=1, le=20)
     entry_cost: Decimal | None = Field(default=None, ge=Decimal("0.00"))
@@ -187,8 +188,8 @@ class EventFilterParams(BaseModel):
         gt=0,
         description="Filter events within radius in kilometers",
     )
-    date_from: datetime | None = None
-    date_to: datetime | None = None
+    date_from: AwareDatetime | None = None
+    date_to: AwareDatetime | None = None
     cost_min: Decimal | None = Field(default=None, ge=Decimal("0.00"))
     cost_max: Decimal | None = Field(default=None, ge=Decimal("0.00"))
     available_seats_min: int | None = Field(

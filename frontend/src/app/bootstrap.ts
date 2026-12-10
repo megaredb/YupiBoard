@@ -30,9 +30,12 @@ function wireSession(router: AppRouter, queryClient: QueryClient): void {
       router.navigate({ to: "/login", search: { redirect } }),
     );
   });
-  onAccountBanned(() => {
+  onAccountBanned((bannedUntil) => {
     void endSession(queryClient).then(() =>
-      router.navigate({ to: "/banned", search: { source: "session" } }),
+      router.navigate({
+        to: "/banned",
+        search: { source: "session", until: bannedUntil ?? undefined },
+      }),
     );
   });
 }

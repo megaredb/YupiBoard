@@ -1,11 +1,14 @@
 import uuid
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.core.config import settings
 from app.core.database import SessionDep
 from app.core.exceptions import (
+    TERMS_ACCEPTANCE_REQUIRED_CODE,
     AccountBannedException,
     ForbiddenException,
     NotFoundException,
@@ -15,6 +18,7 @@ from app.core.mail import MailService
 from app.core.security import decode_token
 from app.modules.auth.repository import ActionTokenRepository, RefreshTokenRepository
 from app.modules.auth.service import AuthService
+from app.modules.notifications.push_repository import PushDeviceRepository
 from app.modules.users.dependencies import get_user_repository, get_user_service
 from app.modules.users.enums import UserStatus
 from app.modules.users.models import User
@@ -36,6 +40,10 @@ def get_action_token_repository(session: SessionDep) -> ActionTokenRepository:
     return ActionTokenRepository(session)
 
 
+def get_push_device_repository(session: SessionDep) -> PushDeviceRepository:
+    return PushDeviceRepository(session)
+
+
 def get_auth_service(
     user_repo: Annotated[UserRepository, Depends(get_user_repository)],
     token_repo: Annotated[RefreshTokenRepository, Depends(get_token_repository)],
@@ -43,12 +51,39 @@ def get_auth_service(
     action_token_repo: Annotated[
         ActionTokenRepository, Depends(get_action_token_repository)
     ],
+    push_device_repo: Annotated[
+        PushDeviceRepository, Depends(get_push_device_repository)
+    ],
 ) -> AuthService:
     return AuthService(
         user_repo=user_repo,
         token_repo=token_repo,
         mail_service=mail_service,
         action_token_repo=action_token_repo,
+        push_device_repo=push_device_repo,
+    )
+
+
+async def _validate_session_claim(
+    payload: dict[str, object],
+    user_id: uuid.UUID,
+    token_repo: RefreshTokenRepository,
+) -> bool:
+    sid = payload.get("sid")
+    if not sid:
+        return True
+    if not isinstance(sid, str):
+        return False
+    try:
+        session_uuid = uuid.UUID(sid)
+    except ValueError:
+        return False
+    session_row = await token_repo.get_by_id(session_uuid)
+    return not (
+        session_row is None
+        or session_row.revoked
+        or session_row.user_id != user_id
+        or session_row.expires_at < datetime.now(UTC)
     )
 
 
@@ -83,6 +118,7 @@ async def get_optional_token_from_request(
 async def get_optional_current_user(
     token: Annotated[str | None, Depends(get_optional_token_from_request)],
     user_service: Annotated[UserService, Depends(get_user_service)],
+    token_repo: Annotated[RefreshTokenRepository, Depends(get_token_repository)],
 ) -> User | None:
     if not token:
         return None
@@ -99,14 +135,17 @@ async def get_optional_current_user(
             or payload.get("session_version", 0) != user.session_version
         ):
             return None
+        if not await _validate_session_claim(payload, user.id, token_repo):
+            return None
         return user
     except Exception:  # noqa: BLE001
         return None
 
 
-async def get_current_user(
+async def get_current_user_allow_outdated_terms(
     token: Annotated[str, Depends(get_token_from_request)],
     user_service: Annotated[UserService, Depends(get_user_service)],
+    token_repo: Annotated[RefreshTokenRepository, Depends(get_token_repository)],
 ) -> User:
     payload = decode_token(token, expected_type="access")
     user_id_str = payload.get("sub")
@@ -124,12 +163,38 @@ async def get_current_user(
         raise UnauthorizedException("User not found")
 
     if user.status == UserStatus.BANNED:
-        raise AccountBannedException("User account is banned")
+        raise AccountBannedException(
+            "User account is banned",
+            extra={
+                "banned_until": (
+                    user.banned_until.isoformat() if user.banned_until else None
+                ),
+            },
+        )
     if user.status != UserStatus.ACTIVE or user.is_deleted:
         raise UnauthorizedException("User account is deactivated")
     if payload.get("session_version", 0) != user.session_version:
         raise UnauthorizedException("Session expired or revoked")
+    if not await _validate_session_claim(payload, user.id, token_repo):
+        raise UnauthorizedException("Session expired or revoked")
     return user
+
+
+async def get_current_user(
+    current_user: Annotated[User, Depends(get_current_user_allow_outdated_terms)],
+) -> User:
+    if (
+        settings.CURRENT_TERMS_VERSION
+        and current_user.terms_version != settings.CURRENT_TERMS_VERSION
+    ):
+        raise ForbiddenException(
+            "Terms of Service acceptance required",
+            code=TERMS_ACCEPTANCE_REQUIRED_CODE,
+            extra={
+                "current_terms_version": settings.CURRENT_TERMS_VERSION,
+            },
+        )
+    return current_user
 
 
 async def get_current_verified_user(

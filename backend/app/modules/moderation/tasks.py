@@ -14,6 +14,8 @@ from app.modules.moderation.repository import (
     ComplaintRepository,
     UserViolationRepository,
 )
+from app.modules.moderation.service import ModerationService
+from app.modules.notifications.push_repository import PushDeviceRepository
 from app.modules.notifications.repository import NotificationRepository
 from app.modules.notifications.service import NotificationService
 from app.modules.users.repository import UserRepository
@@ -32,6 +34,7 @@ def _ban_management_service(session: AsyncSession) -> BanManagementService:
         event_repo=EventRepository(session),
         booking_repo=BookingRepository(session),
         notification_service=NotificationService(NotificationRepository(session)),
+        push_device_repo=PushDeviceRepository(session),
     )
 
 
@@ -51,3 +54,17 @@ async def process_pending_ban_effects() -> int:
     if processed:
         logger.info("Processed side effects for %d account bans", processed)
     return processed
+
+
+@broker.task(schedule=[{"cron": "* * * * *"}])
+async def reject_expired_moderation_events() -> int:
+    async with async_session_maker() as session, session.begin():
+        service = ModerationService(
+            event_repo=EventRepository(session),
+            audit_repo=AuditLogRepository(session),
+            notification_service=NotificationService(NotificationRepository(session)),
+        )
+        rejected = await service.reject_expired_moderation_events()
+    if rejected:
+        logger.info("Auto-rejected %d expired moderation events", rejected)
+    return rejected

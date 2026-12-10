@@ -58,7 +58,7 @@ class MailService:
         body = self.render_template(
             "verify_email.html",
             verify_url=verify_url,
-            expire_hours=settings.EMAIL_RESET_TOKEN_EXPIRE_HOURS,
+            expire_hours=settings.EMAIL_VERIFY_TOKEN_EXPIRE_HOURS,
         )
         await self._send(email=email, subject=subject, html_body=body)
 

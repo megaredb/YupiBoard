@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { UserPublicRead } from "@/shared/api/generated/model";
 import { cn } from "@/shared/lib/cn";
 import { EventList, EventPagination, useHostedEvents, useJoinedEvents } from "@/features/events";
+import { BanUserButton } from "@/features/moderation";
 import { ProfileBanner } from "@/features/profile/components/profile-banner";
 import { ProfileSummaryCard } from "@/features/profile/components/profile-summary-card";
 import { SubscribeButton } from "@/features/profile/components/subscribe-button";
@@ -69,7 +70,12 @@ function PublicProfileCard({ user, name }: { user: UserPublicRead; name: string 
       name={name}
       showCity
       avatar={<UserAvatar name={name} avatarUrl={user.avatar_url} className="size-16 sm:size-20" />}
-      action={<SubscribeButton organizerId={user.id} isFollowing={Boolean(user.is_following)} />}
+      action={
+        <div className="flex flex-wrap items-center gap-2">
+          <SubscribeButton organizerId={user.id} isFollowing={Boolean(user.is_following)} />
+          <BanUserButton userId={user.id} />
+        </div>
+      }
     />
   );
 }
