@@ -7,8 +7,8 @@ import {
 } from "@/features/promotions/hooks/use-promotion-quote";
 import { useStartPromotion } from "@/features/promotions/hooks/use-start-promotion";
 import {
-  getDefaultPromotionEnd,
-  toPromotedUntil,
+  DEFAULT_PROMOTION_DAYS,
+  getMaxPromotionDays,
 } from "@/features/promotions/lib/promotion-period";
 import {
   createPromoteEventSchema,
@@ -17,6 +17,7 @@ import {
 
 interface PromoteEventForm {
   form: UseFormReturn<PromoteEventFormValues>;
+  maxDays: number;
   quote: QuoteState;
   isPending: boolean;
   canPay: boolean;
@@ -24,23 +25,25 @@ interface PromoteEventForm {
 }
 
 export function usePromoteEventForm(event: EventRead): PromoteEventForm {
-  const schema = createPromoteEventSchema(event.start_datetime);
+  const maxDays = getMaxPromotionDays(event);
+  const schema = createPromoteEventSchema(maxDays);
   const form = useAppForm(schema, {
-    defaultValues: getDefaultPromotionEnd(event.start_datetime),
+    defaultValues: { days: Math.min(DEFAULT_PROMOTION_DAYS, maxDays) },
   });
   const values = useWatch({ control: form.control });
   const parsed = schema.safeParse(values);
-  const promotedUntil = parsed.success ? toPromotedUntil(parsed.data) : null;
-  const quote = usePromotionQuote(event.id, promotedUntil);
+  const days = parsed.success ? parsed.data.days : null;
+  const quote = usePromotionQuote(event.id, days);
   const checkout = useStartPromotion(event.id);
 
   return {
     form,
+    maxDays,
     quote,
     isPending: checkout.isPending,
-    canPay: quote.status === "success" && promotedUntil !== null,
+    canPay: quote.status === "success" && days !== null,
     submit: () => {
-      if (promotedUntil) checkout.start(promotedUntil);
+      if (days !== null) checkout.start(days);
     },
   };
 }

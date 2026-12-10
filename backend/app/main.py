@@ -90,7 +90,9 @@ async def bind_request_origin(request: Request, call_next):  # type: ignore[no-u
 
 @app.exception_handler(AppException)
 async def app_exception_handler(request: Request, exc: AppException) -> JSONResponse:
-    content = {"detail": exc.detail}
+    content: dict[str, object] = {"detail": exc.detail}
+    if exc.code:
+        content["code"] = exc.code
     if exc.extra:
         content["extra"] = exc.extra
     return JSONResponse(

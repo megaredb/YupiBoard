@@ -136,18 +136,22 @@ class GeocodingService:
     async def _get_json(self, path: str, params: dict[str, Any]) -> Any:
         url = f"{self.base_url}{path}"
         headers = {"User-Agent": settings.GEOCODER_USER_AGENT}
+        timeout = httpx.Timeout(
+            settings.GEOCODER_TIMEOUT_SECONDS,
+            connect=settings.GEOCODER_CONNECT_TIMEOUT_SECONDS,
+        )
         if self._http_client is not None:
             response = await self._http_client.get(
                 url,
                 params=params,
                 headers=headers,
-                timeout=settings.GEOCODER_TIMEOUT_SECONDS,
+                timeout=timeout,
             )
             response.raise_for_status()
             return response.json()
 
         async with httpx.AsyncClient(
-            timeout=settings.GEOCODER_TIMEOUT_SECONDS,
+            timeout=timeout,
             headers=headers,
         ) as client:
             response = await client.get(url, params=params)

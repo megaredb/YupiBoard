@@ -728,6 +728,11 @@ class EventService:
             ),
             is_verified=event.is_verified,
             is_promoted=is_promoted,
+            promoted_until=(
+                event.promoted_to_datetime
+                if is_promoted and include_rejection_reason
+                else None
+            ),
             is_favorite=is_favorite,
             user_booking_status=user_booking_status,
             user_booking_rejection_reason=user_booking_rejection_reason,

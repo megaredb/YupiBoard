@@ -3,11 +3,7 @@
   "extendButton": "Extend promotion",
   "dialog": {
     "title": "Promote your event",
-    "description": "Promoted events appear at the top of the catalog with a badge until the chosen date.",
-    "endDate": "Promote until (date)",
-    "endTime": "Time",
-    "invalidDate": "Please select a valid date",
-    "pickDate": "Choose when the promotion ends to see the price.",
+    "description": "Promoted events appear at the top of the catalog with a badge for the chosen number of days.",
     "period": "Period",
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",
@@ -17,7 +13,17 @@
     "pay": "Continue to payment",
     "quoteFailed": "Could not calculate the price. Try again.",
     "checkoutFailed": "Could not start the payment. Try again.",
-    "periodRange": "{{from}} – {{until}}"
+    "periodRange": "{{from}} – {{until}}",
+    "daysLabel": "Number of days",
+    "daysHint_one": "Up to {{count}} day: a promotion always ends when the event starts.",
+    "daysHint_other": "Up to {{count}} days: a promotion always ends when the event starts.",
+    "daysDecrease": "Fewer days",
+    "daysIncrease": "More days",
+    "invalidDays": "Choose a number of days that ends before the event starts",
+    "pickDays": "Choose the number of days to see the price.",
+    "currentUntil": "Already promoted until {{date}}. New days are added after that.",
+    "endsAtStart": "The promotion ends when the event starts, so the last day is shorter.",
+    "alreadyUntilStart": "The event is already promoted until it starts."
   },
   "result": {
     "promoted": {

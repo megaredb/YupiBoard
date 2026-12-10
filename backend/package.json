@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "sync": "uv sync",
-    "dev": "uv run fastapi dev app/main.py --host 0.0.0.0 --port 8080",
+    "dev": "uv run python -m app.scripts.dev_server",
     "worker": "uv run taskiq worker app.core.taskiq:broker --fs-discover --tasks-pattern \"app/modules/**/tasks.py\"",
     "scheduler": "uv run taskiq scheduler app.core.taskiq:scheduler --fs-discover --tasks-pattern \"app/modules/**/tasks.py\"",
     "migrate": "uv run alembic upgrade head",

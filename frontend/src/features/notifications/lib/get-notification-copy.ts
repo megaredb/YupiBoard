@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import type { NotificationRead, NotificationType } from "@/shared/api/generated/model";
-import { formatShortDateTime } from "@/shared/lib/format/format-date";
+import { formatShortDateTime, formatTime } from "@/shared/lib/format/format-date";
 
 const TITLE_KEYS: Record<NotificationType, `notifications.types.${NotificationType}.title`> = {
   BOOKING_REQUESTED: "notifications.types.BOOKING_REQUESTED.title",
@@ -110,29 +110,61 @@ function formatReminderMessage(notification: NotificationRead, t: TFunction): st
   const start = readMetaString(payload, "start_datetime");
   const address = readMetaString(payload, "location_name") ?? readMetaString(payload, "address");
   if (!event || !start || !address) return null;
-  const params = { event, time: formatShortDateTime(start), address };
+  const params = { event, time: formatTime(start), address };
   return notification.notification_type === "REMINDER_24H"
     ? t("notifications.types.REMINDER_24H.message", params)
     : t("notifications.types.REMINDER_2H.message", params);
 }
 
+function formatViolationMessage(notification: NotificationRead, t: TFunction): string | null {
+  const reason = readMetaString(notification.metadata_payload, "reason");
+  return reason ? t("notifications.types.USER_VIOLATION_RECORDED.message", { reason }) : null;
+}
+
+function formatPromotedMessage(notification: NotificationRead, t: TFunction): string | null {
+  const event = readMetaString(notification.metadata_payload, "event_title");
+  const until = readMetaString(notification.metadata_payload, "promoted_until");
+  return event && until
+    ? t("notifications.types.PROMOTION_ACTIVATED.message", {
+        event,
+        until: formatShortDateTime(until),
+      })
+    : null;
+}
+
+function formatRefundedMessage(notification: NotificationRead, t: TFunction): string | null {
+  const event = readMetaString(notification.metadata_payload, "event_title");
+  return event ? t("notifications.types.PROMOTION_REFUNDED.message", { event }) : null;
+}
+
+function formatBannedMessage(notification: NotificationRead, t: TFunction): string | null {
+  const until = readMetaString(notification.metadata_payload, "banned_until");
+  return until
+    ? t("notifications.types.ACCOUNT_TEMPORARILY_BANNED.message", {
+        until: formatShortDateTime(until),
+      })
+    : null;
+}
+
+type MessageFormatter = (notification: NotificationRead, t: TFunction) => string | null;
+
+const MESSAGE_FORMATTERS: Partial<Record<NotificationType, MessageFormatter>> = {
+  REMINDER_24H: formatReminderMessage,
+  REMINDER_2H: formatReminderMessage,
+  BOOKING_REQUESTED: formatRequestedMessage,
+  BOOKING_APPROVED: formatApprovedMessage,
+  NEW_EVENT_FROM_FOLLOWED: formatNewEventFromFollowed,
+  USER_VIOLATION_RECORDED: formatViolationMessage,
+  PROMOTION_ACTIVATED: formatPromotedMessage,
+  PROMOTION_REFUNDED: formatRefundedMessage,
+  PROMOTION_FAILED: (_, t) => t("notifications.types.PROMOTION_FAILED.message"),
+  ACCOUNT_TEMPORARILY_BANNED: formatBannedMessage,
+  ACCOUNT_UNBANNED: (_, t) => t("notifications.types.ACCOUNT_UNBANNED.message"),
+};
+
 function getLocalizedMessage(notification: NotificationRead, t: TFunction): string {
-  if (
-    notification.notification_type === "REMINDER_24H" ||
-    notification.notification_type === "REMINDER_2H"
-  ) {
-    return formatReminderMessage(notification, t) ?? notification.message;
-  }
-  if (notification.notification_type === "BOOKING_REQUESTED") {
-    return formatRequestedMessage(notification, t) ?? notification.message;
-  }
-  if (notification.notification_type === "BOOKING_APPROVED") {
-    return formatApprovedMessage(notification, t) ?? notification.message;
-  }
-  if (notification.notification_type === "NEW_EVENT_FROM_FOLLOWED") {
-    return formatNewEventFromFollowed(notification, t) ?? notification.message;
-  }
-  return formatEventMessage(notification, t) ?? notification.message;
+  const format = MESSAGE_FORMATTERS[notification.notification_type] ?? formatEventMessage;
+  return format(notification, t) ?? notification.message;
 }
 
 export function getNotificationCopy(

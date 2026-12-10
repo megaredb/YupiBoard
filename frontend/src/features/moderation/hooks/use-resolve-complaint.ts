@@ -8,7 +8,12 @@ import { showToast } from "@/shared/lib/toast/toast-store";
 
 type ResolveDecision = "Violation_Confirmed" | "Rejected";
 
-export function useResolveComplaint() {
+interface ResolveComplaint {
+  resolve: (complaintId: string, decision: ResolveDecision) => void;
+  isPending: boolean;
+}
+
+export function useResolveComplaint(): ResolveComplaint {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
@@ -35,8 +40,8 @@ export function useResolveComplaint() {
   });
 
   return {
-    resolve: (complaintId: string, status: ResolveDecision) =>
-      mutation.mutate({ complaintId, data: { status } }),
+    resolve: (complaintId, decision) =>
+      mutation.mutate({ complaintId, data: { status: decision } }),
     isPending: mutation.isPending,
   };
 }

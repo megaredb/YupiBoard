@@ -3,10 +3,12 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta
 from math import ceil
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.core.repositories import BaseRepository
+from app.modules.events.repository import LIKE_ESCAPE, _contains_pattern
 from app.modules.moderation.models import (
     AccountBan,
     AdminAuditLog,
@@ -16,6 +18,8 @@ from app.modules.moderation.models import (
 )
 from app.modules.users.enums import UserStatus
 from app.modules.users.models import User
+
+AUTO_BAN_WINDOW = timedelta(days=90)
 
 
 class AuditLogRepository(BaseRepository[AdminAuditLog]):
@@ -170,28 +174,69 @@ class ComplaintRepository(BaseRepository[Complaint]):
         *,
         status: ComplaintStatus | None = None,
         target_user_id: uuid.UUID | None = None,
+        query: str | None = None,
+        at: datetime,
         page: int = 1,
         limit: int = 20,
-    ) -> tuple[Sequence[Complaint], int, int]:
+    ) -> tuple[Sequence[tuple[Complaint, str | None, str | None, int]], int, int]:
+        author = aliased(User)
+        target = aliased(User)
+        author_name = func.nullif(
+            func.concat_ws(" ", author.first_name, author.last_name), ""
+        )
+        target_name = func.nullif(
+            func.concat_ws(" ", target.first_name, target.last_name), ""
+        )
+        counted = aliased(Complaint)
+        # Same rule as `get_counted_for_auto_ban`: the strikes that lead to the next ban.
+        strikes = (
+            select(func.count())
+            .select_from(counted)
+            .where(
+                counted.target_user_id == Complaint.target_user_id,
+                counted.status == ComplaintStatus.VIOLATION_CONFIRMED,
+                counted.resolved_at > at - AUTO_BAN_WINDOW,
+                counted.ban_id.is_(None),
+            )
+            .scalar_subquery()
+        )
+
         filters = []
         if status is not None:
             filters.append(Complaint.status == status)
         if target_user_id is not None:
             filters.append(Complaint.target_user_id == target_user_id)
-        total = int(
-            await self.session.scalar(
-                select(func.count()).select_from(Complaint).where(*filters)
+        if query:
+            pattern = _contains_pattern(query)
+            filters.append(
+                or_(
+                    author_name.ilike(pattern, escape=LIKE_ESCAPE),
+                    target_name.ilike(pattern, escape=LIKE_ESCAPE),
+                    Complaint.reason.ilike(pattern, escape=LIKE_ESCAPE),
+                )
             )
+
+        base = (
+            select(Complaint)
+            .join(author, author.id == Complaint.author_id)
+            .join(target, target.id == Complaint.target_user_id)
+            .where(*filters)
+        )
+        total = int(
+            await self.session.scalar(select(func.count()).select_from(base.subquery()))
             or 0
         )
         result = await self.session.execute(
-            select(Complaint)
-            .where(*filters)
+            base.add_columns(author_name, target_name, strikes)
             .order_by(Complaint.created_at.desc(), Complaint.id.desc())
             .offset((page - 1) * limit)
             .limit(limit)
         )
-        return result.scalars().all(), total, ceil(total / limit) if total else 1
+        rows = [
+            (complaint, author_value, target_value, int(strike_count or 0))
+            for complaint, author_value, target_value, strike_count in result.all()
+        ]
+        return rows, total, ceil(total / limit) if total else 1
 
     async def get_counted_for_auto_ban(
         self, target_user_id: uuid.UUID, at: datetime
@@ -201,7 +246,7 @@ class ComplaintRepository(BaseRepository[Complaint]):
             .where(
                 Complaint.target_user_id == target_user_id,
                 Complaint.status == ComplaintStatus.VIOLATION_CONFIRMED,
-                Complaint.resolved_at > at - timedelta(days=90),
+                Complaint.resolved_at > at - AUTO_BAN_WINDOW,
                 Complaint.ban_id.is_(None),
             )
             .order_by(Complaint.resolved_at, Complaint.id)

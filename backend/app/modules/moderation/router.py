@@ -20,6 +20,7 @@ from app.modules.moderation.schemas import (
     AdminAuditLogPage,
     AdminUserViolationPage,
     ComplaintPage,
+    ComplaintQueueItem,
     ComplaintRead,
     ComplaintResolveRequest,
     ComplaintResolveResult,
@@ -157,17 +158,34 @@ async def list_complaints(
         ComplaintStatus | None, Query(alias="status")
     ] = ComplaintStatus.PENDING,
     target_user_id: Annotated[uuid.UUID | None, Query()] = None,
+    q: Annotated[
+        str | None,
+        Query(
+            min_length=1,
+            max_length=100,
+            description="Search in reporter name, organizer name and reason",
+        ),
+    ] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> ComplaintPage:
-    items, total, total_pages = await service.list_complaints(
+    rows, total, total_pages = await service.list_complaints(
         status=complaint_status,
         target_user_id=target_user_id,
+        query=q,
         page=page,
         limit=limit,
     )
     return ComplaintPage(
-        items=[ComplaintRead.model_validate(item) for item in items],
+        items=[
+            ComplaintQueueItem(
+                **ComplaintRead.model_validate(complaint).model_dump(),
+                author_name=author_name,
+                target_user_name=target_user_name,
+                target_strikes=target_strikes,
+            )
+            for complaint, author_name, target_user_name, target_strikes in rows
+        ],
         total=total,
         page=page,
         total_pages=total_pages,

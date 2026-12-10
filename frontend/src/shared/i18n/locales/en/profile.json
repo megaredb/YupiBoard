@@ -69,6 +69,18 @@
     "unsubscribedToast": "You are unsubscribed",
     "subscriptionFailed": "Could not update subscription. Please try again."
   },
+  "subscriptions": {
+    "title": "Subscriptions",
+    "description": "Organizers you follow. You get a notification when they publish a new event.",
+    "since": "Following since {{date}}",
+    "rating_one": "{{rating}} ({{count}} review)",
+    "rating_other": "{{rating}} ({{count}} reviews)",
+    "noRating": "No organizer rating yet",
+    "emptyTitle": "You don't follow anyone yet",
+    "emptyDescription": "Open an organizer's profile and tap Subscribe to updates to hear about their new events.",
+    "browseEvents": "Browse events",
+    "pageSummary": "Showing {{from}}–{{to}} of {{total}} organizers"
+  },
   "shortcutsLabel": "Shortcuts",
   "uploadPhoto": "Upload photo",
   "changeBanner": "Change cover",

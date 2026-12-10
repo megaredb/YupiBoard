@@ -1,20 +1,21 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { useNavItems } from "@/features/shell/hooks/use-nav-items";
+import { UserPagesMenu } from "@/features/shell/components/user-pages-menu";
+import { useNavGroups } from "@/features/shell/hooks/use-nav-items";
 
 const ACTIVE_LINK = { className: "text-primary" };
 const INACTIVE_LINK = { className: "text-muted-foreground hover:text-foreground" };
 
 export function MainNav() {
   const { t } = useTranslation();
-  const navItems = useNavItems();
+  const { primary, grouped } = useNavGroups();
 
   return (
     <nav
       aria-label={t("shell.nav.label")}
       className="ml-4 hidden items-center gap-4 min-[48rem]:flex desktop:ml-8 desktop:gap-6"
     >
-      {navItems.map((item) => (
+      {primary.map((item) => (
         <Link
           key={item.to}
           to={item.to}
@@ -25,6 +26,7 @@ export function MainNav() {
           {t(item.labelKey)}
         </Link>
       ))}
+      {grouped.length > 0 && <UserPagesMenu items={grouped} />}
     </nav>
   );
 }

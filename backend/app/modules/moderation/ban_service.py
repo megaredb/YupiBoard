@@ -101,12 +101,15 @@ class BanManagementService:
         *,
         status: ComplaintStatus | None = None,
         target_user_id: uuid.UUID | None = None,
+        query: str | None = None,
         page: int = 1,
         limit: int = 20,
-    ) -> tuple[Sequence[Complaint], int, int]:
+    ) -> tuple[Sequence[tuple[Complaint, str | None, str | None, int]], int, int]:
         return await self.complaint_repo.list_for_admin(
             status=status,
             target_user_id=target_user_id,
+            query=query,
+            at=datetime.now(UTC),
             page=page,
             limit=limit,
         )
@@ -161,7 +164,36 @@ class BanManagementService:
                     now=now,
                     complaints=counted,
                 )
+            else:
+                # A ban sends its own notice once its effects are processed.
+                await self._notify_violation_recorded(complaint)
         return complaint, new_ban
+
+    async def _notify_violation_recorded(self, complaint: Complaint) -> None:
+        try:
+            await self.notification_service.notify(
+                NotificationCreate(
+                    user_id=complaint.target_user_id,
+                    notification_type=NotificationType.USER_VIOLATION_RECORDED,
+                    title="Account Violation Recorded",
+                    message=(
+                        f"A violation was recorded on your account: {complaint.reason}"
+                    ),
+                    metadata_payload={
+                        "complaint_id": str(complaint.id),
+                        "event_id": str(complaint.target_id),
+                        "reason": complaint.reason,
+                    },
+                    dedup_key=f"USER_VIOLATION_RECORDED:{complaint.id}",
+                    push_copy=PushCopy(params={"reason": complaint.reason}),
+                )
+            )
+        except Exception:
+            logger.exception(
+                "Could not notify user %s about violation %s",
+                complaint.target_user_id,
+                complaint.id,
+            )
 
     async def ban_user(
         self, user_id: uuid.UUID, admin: User, reason: str
@@ -293,9 +325,6 @@ class BanManagementService:
                 and user.banned_until == ban.expires_at
                 and now < ban.expires_at
             ):
-                formatted_until = ban.expires_at.astimezone(UTC).strftime(
-                    "%d.%m.%Y %H:%M UTC"
-                )
                 try:
                     await self.notification_service.notify(
                         NotificationCreate(
@@ -311,7 +340,7 @@ class BanManagementService:
                                 "banned_until": ban.expires_at.isoformat(),
                             },
                             dedup_key=f"ACCOUNT_TEMPORARILY_BANNED:{ban.id}",
-                            push_copy=PushCopy(params={"until": formatted_until}),
+                            push_copy=PushCopy(),
                         )
                     )
                 except Exception:

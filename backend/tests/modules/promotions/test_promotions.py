@@ -192,12 +192,37 @@ async def test_quote_prices_whole_days() -> None:
     event = _event(user)
     service, *_ = _service(event=event)
 
-    until = datetime.now(UTC) + timedelta(days=2, hours=1)
-    quote = await service.quote(event.id, user, until)
+    quote = await service.quote(event.id, user, 3)
 
     assert quote.days == 3
     assert quote.amount == PRICE * 3
     assert quote.currency == "UAH"
+    assert quote.promoted_until == quote.promoted_from + timedelta(days=3)
+
+
+@pytest.mark.asyncio
+async def test_quote_ends_at_event_start() -> None:
+    user = _user()
+    event = _event(user, starts_in=timedelta(days=1, hours=5))
+    service, *_ = _service(event=event)
+
+    quote = await service.quote(event.id, user, 30)
+
+    assert quote.promoted_until == event.start_datetime
+    assert quote.days == 2
+    assert quote.amount == PRICE * 2
+
+
+@pytest.mark.asyncio
+async def test_quote_same_day_event_pays_one_day() -> None:
+    user = _user()
+    event = _event(user, starts_in=timedelta(hours=3))
+    service, *_ = _service(event=event)
+
+    quote = await service.quote(event.id, user, 1)
+
+    assert quote.promoted_until == event.start_datetime
+    assert quote.days == 1
 
 
 @pytest.mark.asyncio
@@ -208,29 +233,30 @@ async def test_quote_extension_pays_only_added_days() -> None:
     event = _event(user, promoted_to=current_end)
     service, *_ = _service(event=event)
 
-    quote = await service.quote(event.id, user, current_end + timedelta(days=1))
+    quote = await service.quote(event.id, user, 1)
 
     assert quote.promoted_from == current_end
+    assert quote.promoted_until == current_end + timedelta(days=1)
     assert quote.days == 1
     assert quote.amount == PRICE
 
 
 @pytest.mark.asyncio
-async def test_quote_rejects_date_inside_current_promotion() -> None:
+async def test_quote_rejects_promotion_already_reaching_event_start() -> None:
     user = _user()
-    current_end = datetime.now(UTC) + timedelta(days=2)
-    event = _event(user, promoted_to=current_end)
+    event = _event(user, starts_in=timedelta(days=2))
+    event.promoted_to_datetime = event.start_datetime
     service, *_ = _service(event=event)
 
     with pytest.raises(ConflictException, match="already promoted"):
-        await service.quote(event.id, user, current_end - timedelta(hours=1))
+        await service.quote(event.id, user, 1)
 
 
 @pytest.mark.asyncio
 async def test_quote_rejects_missing_event() -> None:
     service, *_ = _service(event=None)
     with pytest.raises(NotFoundException):
-        await service.quote(uuid.uuid7(), _user(), datetime.now(UTC) + timedelta(1))
+        await service.quote(uuid.uuid7(), _user(), 1)
 
 
 @pytest.mark.asyncio
@@ -238,7 +264,7 @@ async def test_quote_rejects_not_owner() -> None:
     event = _event(_user())
     service, *_ = _service(event=event)
     with pytest.raises(ForbiddenException):
-        await service.quote(event.id, _user(), datetime.now(UTC) + timedelta(days=1))
+        await service.quote(event.id, _user(), 1)
 
 
 @pytest.mark.parametrize(
@@ -260,7 +286,7 @@ async def test_quote_rejects_not_promotable_event(
     service, *_ = _service(event=event)
 
     with pytest.raises(BadRequestException, match="Only verified events"):
-        await service.quote(event.id, user, datetime.now(UTC) + timedelta(days=1))
+        await service.quote(event.id, user, 1)
 
 
 @pytest.mark.asyncio
@@ -270,20 +296,7 @@ async def test_quote_rejects_started_event() -> None:
     service, *_ = _service(event=event)
 
     with pytest.raises(BadRequestException, match="Started or finished"):
-        await service.quote(event.id, user, datetime.now(UTC) + timedelta(hours=1))
-
-
-@pytest.mark.parametrize(
-    "until_offset", [timedelta(hours=-1), timedelta(days=11)], ids=["past", "after"]
-)
-@pytest.mark.asyncio
-async def test_quote_rejects_invalid_date(until_offset: timedelta) -> None:
-    user = _user()
-    event = _event(user, starts_in=timedelta(days=10))
-    service, *_ = _service(event=event)
-
-    with pytest.raises(BadRequestException, match="valid date"):
-        await service.quote(event.id, user, datetime.now(UTC) + until_offset)
+        await service.quote(event.id, user, 1)
 
 
 # Checkout
@@ -294,9 +307,8 @@ async def test_start_checkout_creates_pending_transaction() -> None:
     user = _user()
     event = _event(user)
     service, promotion_repo, _, stripe, _ = _service(event=event)
-    until = datetime.now(UTC) + timedelta(days=3)
 
-    transaction = await service.start_checkout(event.id, user, until)
+    transaction = await service.start_checkout(event.id, user, 3)
 
     assert transaction.status == PromotionStatus.PENDING
     assert transaction.payment_gateway_id == "cs_test_new"
@@ -318,9 +330,7 @@ async def test_start_checkout_provider_unavailable_records_nothing() -> None:
     stripe.create_checkout_session.side_effect = PaymentProviderUnavailableError()
 
     with pytest.raises(ServiceUnavailableException):
-        await service.start_checkout(
-            event.id, user, datetime.now(UTC) + timedelta(days=1)
-        )
+        await service.start_checkout(event.id, user, 1)
     promotion_repo.create.assert_not_awaited()
 
 
@@ -340,7 +350,7 @@ async def test_start_checkout_reuses_matching_open_checkout() -> None:
         pending.payment_gateway_id, status="open", payment_status="unpaid"
     )
 
-    transaction = await service.start_checkout(event.id, user, until)
+    transaction = await service.start_checkout(event.id, user, 3)
 
     assert transaction is pending
     stripe.create_checkout_session.assert_not_awaited()
@@ -356,9 +366,7 @@ async def test_start_checkout_replaces_different_open_checkout() -> None:
     )
     service, _, _, stripe, _ = _service(event=event, pending=pending)
 
-    transaction = await service.start_checkout(
-        event.id, user, datetime.now(UTC) + timedelta(days=5)
-    )
+    transaction = await service.start_checkout(event.id, user, 5)
 
     stripe.expire_checkout_session.assert_awaited_once_with(pending.payment_gateway_id)
     assert pending.status == PromotionStatus.FAILED
@@ -376,9 +384,7 @@ async def test_start_checkout_conflicts_when_previous_checkout_was_paid() -> Non
     stripe.retrieve_checkout_session.return_value = _session(pending.payment_gateway_id)
 
     with pytest.raises(ConflictException, match="being processed"):
-        await service.start_checkout(
-            event.id, user, datetime.now(UTC) + timedelta(days=5)
-        )
+        await service.start_checkout(event.id, user, 5)
     assert pending.status == PromotionStatus.PENDING
     stripe.create_checkout_session.assert_not_awaited()
 
@@ -399,7 +405,7 @@ async def test_start_checkout_does_not_reuse_session_closed_in_stripe() -> None:
         pending.payment_gateway_id, status="expired", payment_status="unpaid"
     )
 
-    transaction = await service.start_checkout(event.id, user, until)
+    transaction = await service.start_checkout(event.id, user, 3)
 
     assert pending.status == PromotionStatus.FAILED
     assert transaction is not pending
@@ -421,7 +427,7 @@ async def test_start_checkout_reuse_conflicts_when_session_was_paid() -> None:
     stripe.retrieve_checkout_session.return_value = _session(pending.payment_gateway_id)
 
     with pytest.raises(ConflictException, match="being processed"):
-        await service.start_checkout(event.id, user, until)
+        await service.start_checkout(event.id, user, 3)
     assert pending.status == PromotionStatus.PENDING
 
 
@@ -437,9 +443,7 @@ async def test_start_checkout_keeps_pending_when_old_session_is_still_open() -> 
     )
 
     with pytest.raises(ServiceUnavailableException):
-        await service.start_checkout(
-            event.id, user, datetime.now(UTC) + timedelta(days=5)
-        )
+        await service.start_checkout(event.id, user, 5)
     assert pending.status == PromotionStatus.PENDING
     stripe.create_checkout_session.assert_not_awaited()
     promotion_repo.create.assert_not_awaited()

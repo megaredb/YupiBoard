@@ -29,7 +29,7 @@ export function NotificationTabs({ value, totalByTab, onChange }: NotificationTa
       aria-label={t("notifications.page.tabs.label")}
       value={[value]}
       onValueChange={handleChange}
-      className="w-full flex-nowrap gap-1 overflow-x-auto rounded-xl bg-muted p-1"
+      className="w-full flex-nowrap gap-1 overflow-x-auto overflow-y-hidden rounded-xl bg-muted p-1"
     >
       {NOTIFICATION_TABS.map((tab) => (
         <ToggleGroup.Item

@@ -10,24 +10,24 @@ export type QuoteState =
   | { status: "error"; messageKey: TranslationKey }
   | { status: "success"; quote: PromotionQuote };
 
-const INVALID_DATE_STATUSES = [400, 422] as const;
+const QUOTE_ERROR_KEYS = {
+  409: "promotions.dialog.alreadyUntilStart",
+  422: "promotions.dialog.invalidDays",
+} as const satisfies Record<number, TranslationKey>;
 
-/** Prices the chosen end date; stays idle while the form holds no valid end date. */
-export function usePromotionQuote(eventId: string, promotedUntil: Date | null): QuoteState {
+/** Prices the chosen number of days; stays idle while the form holds no valid number. */
+export function usePromotionQuote(eventId: string, days: number | null): QuoteState {
   const query = useQuery({
-    ...promotionQuoteQueryOptions(eventId, promotedUntil?.toISOString() ?? ""),
-    enabled: promotedUntil !== null,
+    ...promotionQuoteQueryOptions(eventId, days ?? 0),
+    enabled: days !== null,
     retry: false,
   });
 
-  if (promotedUntil === null) return { status: "idle" };
+  if (days === null) return { status: "idle" };
   if (query.isError) {
-    const byStatus = Object.fromEntries(
-      INVALID_DATE_STATUSES.map((status) => [status, "promotions.dialog.invalidDate" as const]),
-    );
     return {
       status: "error",
-      messageKey: getApiErrorKey(query.error, "promotions.dialog.quoteFailed", byStatus),
+      messageKey: getApiErrorKey(query.error, "promotions.dialog.quoteFailed", QUOTE_ERROR_KEYS),
     };
   }
   if (!query.data) return { status: "pending" };

@@ -1,6 +1,7 @@
 {
   "free": "Free",
   "promoted": "Promoted",
+  "promotedUntil": "Promoted until {{date}}",
   "card": {
     "participants": "{{current}} of {{max}} participants",
     "placeWithDistance": "{{place}} · {{km}} km",

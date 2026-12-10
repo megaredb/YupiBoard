@@ -3,7 +3,8 @@
 The stored notification keeps its English title and message for the web, which re-renders them
 with the frontend's own translations. A push is shown by Android itself, so the backend renders
 it in the language the device registered with. Wording mirrors what the web app shows for the
-same notification (frontend `notifications.json`).
+same notification (frontend `notifications.json`), except that a push never states a clock
+time: the backend does not know the device's time zone, so times are relative ("in 2 hours").
 """
 
 from pydantic import BaseModel, Field
@@ -117,18 +118,12 @@ _MESSAGES: dict[PushLanguage, dict[NotificationType | PushVariant, str]] = {
             "Your attendance at {event} was confirmed. You can now rate the "
             "organizer until 48 hours after the event ends."
         ),
-        NotificationType.REMINDER_24H: (
-            "{event} starts tomorrow at {time} ({address})."
-        ),
-        NotificationType.REMINDER_2H: (
-            "{event} starts in 2 hours at {time} ({address})."
-        ),
+        NotificationType.REMINDER_24H: ("{event} starts tomorrow ({address})."),
+        NotificationType.REMINDER_2H: ("{event} starts in 2 hours ({address})."),
         NotificationType.NEW_EVENT_FROM_FOLLOWED: (
             "{host} published a new event: {event}."
         ),
-        NotificationType.PROMOTION_ACTIVATED: (
-            "Event {event} is promoted until {until}."
-        ),
+        NotificationType.PROMOTION_ACTIVATED: ("Event {event} is now promoted."),
         NotificationType.PROMOTION_FAILED: (
             "Payment failed, the event was not promoted."
         ),
@@ -139,7 +134,7 @@ _MESSAGES: dict[PushLanguage, dict[NotificationType | PushVariant, str]] = {
             "A violation was recorded on your account: {reason}"
         ),
         NotificationType.ACCOUNT_TEMPORARILY_BANNED: (
-            "Your account has been temporarily banned for 30 days until {until}."
+            "Your account has been temporarily banned for 30 days."
         ),
         NotificationType.ACCOUNT_UNBANNED: (
             "Your temporary account ban has expired. You can sign in again."
@@ -184,15 +179,15 @@ _MESSAGES: dict[PushLanguage, dict[NotificationType | PushVariant, str]] = {
             "організатора протягом 48 годин після завершення події."
         ),
         NotificationType.REMINDER_24H: (
-            "Подія «{event}» розпочнеться завтра о {time} ({address})."
+            "Подія «{event}» розпочнеться завтра ({address})."
         ),
         NotificationType.REMINDER_2H: (
-            "Подія «{event}» розпочнеться за 2 години о {time} ({address})."
+            "Подія «{event}» розпочнеться за 2 години ({address})."
         ),
         NotificationType.NEW_EVENT_FROM_FOLLOWED: (
             "{host} опублікував(ла) нову подію: «{event}»."
         ),
-        NotificationType.PROMOTION_ACTIVATED: ("Подію «{event}» просунуто до {until}."),
+        NotificationType.PROMOTION_ACTIVATED: "Подію «{event}» тепер просувається.",
         NotificationType.PROMOTION_FAILED: (
             "Оплата не пройшла, просування події не активовано."
         ),
@@ -203,7 +198,7 @@ _MESSAGES: dict[PushLanguage, dict[NotificationType | PushVariant, str]] = {
             "На вашому акаунті зафіксовано порушення: {reason}"
         ),
         NotificationType.ACCOUNT_TEMPORARILY_BANNED: (
-            "Ваш акаунт тимчасово заблоковано на 30 днів до {until}."
+            "Ваш акаунт тимчасово заблоковано на 30 днів."
         ),
         NotificationType.ACCOUNT_UNBANNED: (
             "Термін тимчасового блокування минув. Ви знову можете увійти."

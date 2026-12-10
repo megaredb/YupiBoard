@@ -40,6 +40,13 @@ export function isApiError(error: unknown): error is ApiError {
   return error instanceof ApiError;
 }
 
+const ACCOUNT_BANNED_CODE = "account_banned";
+
+/** The backend rejected the request because the account is banned (403 `account_banned`). */
+export function isAccountBannedError(error: unknown): boolean {
+  return toApiError(error).code === ACCOUNT_BANNED_CODE;
+}
+
 /** The server rejected specific fields; forms show these next to the fields, not as a banner. */
 export function hasFieldErrors(error: unknown): boolean {
   return isApiError(error) && Boolean(error.fieldErrors);

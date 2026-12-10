@@ -14,7 +14,8 @@
     "favorites": "Favorites",
     "profile": "Profile",
     "moderation": "Moderation",
-    "reports": "Reports"
+    "reports": "Reports",
+    "userPages": "User pages"
   },
   "userMenu": {
     "open": "Open user menu",
@@ -22,6 +23,7 @@
     "moderation": "Moderation",
     "reports": "Reports",
     "publicProfile": "Public profile",
+    "subscriptions": "Subscriptions",
     "logout": "Log out"
   },
   "error": {

@@ -57,7 +57,10 @@ class Settings(BaseSettings):
     # Geocoding (Photon)
     GEOCODER_BASE_URL: str = "https://photon.komoot.io"
     GEOCODER_USER_AGENT: str = "YupiBoard/1.0 (https://yupiboard.com)"
-    GEOCODER_TIMEOUT_SECONDS: float = 5.0
+    # The public Photon instance often answers in 2-5 s (bounded searches are the slowest), so
+    # a 5 s limit failed a large share of address suggestions.
+    GEOCODER_TIMEOUT_SECONDS: float = 10.0
+    GEOCODER_CONNECT_TIMEOUT_SECONDS: float = 3.0
     GEOCODER_CACHE_TTL_SECONDS: int = 86400
 
     # Moderation

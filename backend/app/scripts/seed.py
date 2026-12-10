@@ -30,8 +30,10 @@ from app.modules.moderation.models import AdminAuditLog, AuditActionType
 from app.modules.notifications.enums import NotificationType
 from app.modules.notifications.models import Notification
 from app.modules.reviews.models import Review, ReviewTargetRole
+from app.modules.subscriptions.models import OrganizerSubscription
 from app.modules.users.enums import UserStatus
 from app.modules.users.models import User
+from app.scripts.seed_moderation import seed_moderation
 
 logger = logging.getLogger("yupiboard.seed")
 
@@ -80,8 +82,15 @@ SEED_USERS = [
     # Names already filled but never confirmed, like a fresh Google sign-up.
     SeedUser("prefilled", "prefilled@example.com", "Petro", "Prefilled", None,
              is_profile_complete=False),
-    SeedUser("banned", "banned@example.com", "Bohdan", "Banned", "Kharkiv",
-             status=UserStatus.BANNED),
+    # Ban states are set by seed_moderation.
+    SeedUser("banned", "banned@example.com", "Bohdan", "Banned", "Kharkiv"),
+    SeedUser("warned", "warned@example.com", "Roman", "Hrytsenko", "Kharkiv",
+             "Uno and party games."),
+    SeedUser("strikes", "strikes@example.com", "Viktor", "Moroz", "Kharkiv",
+             "Mafia and social deduction nights."),
+    SeedUser("autobanned", "autobanned@example.com", "Oleh", "Autobanned", "Kharkiv"),
+    SeedUser("banexpiring", "banexpiring@example.com", "Larysa", "Expiring", "Kharkiv"),
+    SeedUser("unbanned", "unbanned@example.com", "Yurii", "Unbanned", "Kharkiv"),
     SeedUser("deleteme", "deleteme@example.com", "Dana", "Deleteme", "Kharkiv"),
 ]  # fmt: skip
 
@@ -94,6 +103,7 @@ Seed accounts (password: Password123!)
                            Terraforming Mars (running): mark attendance | Ticket to Ride: rate players
   organizer2@example.com   Dune (a disqualified player), Lviv event, pending + rejected events
   player1@example.com      confirmed seats, waiting for attendance, rated organizer, favorites
+                           Codenames starts in 2h05m: "starting soon" reminder in ~5-10 minutes
   player2@example.com      pending request, attended Ticket to Ride (rate the organizer)
   player3@example.com      Lviv player, no-shows
   player4@example.com      self-joined waitlist on Brass (organizer can still accept)
@@ -102,8 +112,17 @@ Seed accounts (password: Password123!)
   unverified@example.com   cannot create events (email not verified)
   incomplete@example.com   no name yet: lands on "complete your profile"
   prefilled@example.com    names prefilled (like a Google sign-up): still confirms the profile
-  banned@example.com       banned account: sign-in is refused
   deleteme@example.com     nothing organized: "Delete my profile" succeeds
+  banned@example.com       banned by an admin for 25 more days: sign-in is refused
+  warned@example.com       organizer with 1 warning (confirmed report) + 1 pending report
+  strikes@example.com      organizer with 2 warnings: confirming the pending report (admin,
+                           Reports) bans the account automatically
+  autobanned@example.com   automatically banned after 3 warnings; event cancelled
+  banexpiring@example.com  ban ends ~2 minutes after seeding: the scheduler + worker lift it
+                           and send "ban expired" (sign-in works again)
+  unbanned@example.com     ban expired 3 days ago: active again, history in notifications
+  Subscriptions: player1 follows both organizers (Subscriptions page), player2/4 follow
+                 Olena, player3 follows Taras; player1 has a "new event" notification
 """
 
 
@@ -184,6 +203,12 @@ SEED_EVENTS = [
         KHARKIV_FAR, 1 * DAY, max_players=4, cost=80,
     ),
     SeedEvent(
+        "codenames", "org2", "Codenames Quick Game (starting soon)", "Codenames",
+        "Starts 2 hours 5 minutes after seeding: the 2-hour reminder arrives ~5 minutes later.",
+        KHARKIV_HAHARINA, 2 * HOUR + timedelta(minutes=5), max_players=6, cost=0,
+        bookings={"p1": B.CONFIRMED},
+    ),
+    SeedEvent(
         "gloomhaven", "org2", "Gloomhaven Campaign, Session 3", "Gloomhaven",
         "Ongoing campaign in Lviv; new players welcome.",
         LVIV_CENTRE, 4 * DAY, max_players=4, cost=100, bookings={"p3": B.CONFIRMED},
@@ -245,6 +270,22 @@ SEED_EVENTS = [
         KHARKIV_SALTIVKA, 7 * DAY, max_players=5, cost=120, status=EventStatus.CANCELLED,
         bookings={"p1": B.CANCELLED_BY_SYSTEM},
     ),
+    SeedEvent(
+        "uno", "warned", "Uno Speed Night", "Uno",
+        "Fast rounds of Uno. The organizer has one warning; one report waits for review.",
+        KHARKIV_HAHARINA, 3 * DAY, max_players=8, cost=0,
+    ),
+    SeedEvent(
+        "mafia", "strikes", "Mafia Night", "Mafia",
+        "Social deduction evening. The organizer has two warnings and a pending report.",
+        KHARKIV_CENTRE, 4 * DAY, max_players=10, cost=50,
+    ),
+    SeedEvent(
+        "poker", "autobanned", "Poker Practice Night", "Poker",
+        "Cancelled when the organizer was banned automatically.",
+        KHARKIV_PUSHKINSKA, 5 * DAY, max_players=6, cost=100,
+        status=EventStatus.CANCELLED,
+    ),
 ]  # fmt: skip
 
 SEED_REVIEWS = [
@@ -257,6 +298,12 @@ SEED_REVIEWS = [
 ]
 
 SEED_FAVORITES = [("p1", "catan"), ("p1", "wingspan"), ("p1", "gloomhaven")]
+
+# (subscriber, organizer, days ago)
+SEED_SUBSCRIPTIONS = [
+    ("p1", "org1", 20), ("p1", "org2", 3), ("p2", "org1", 10),
+    ("p3", "org2", 7), ("p4", "org1", 1),
+]  # fmt: skip
 
 SEATED_STATUSES = {B.CONFIRMED, B.ATTENDED, B.NO_SHOW}
 
@@ -285,10 +332,12 @@ async def remove_seed_data(session: AsyncSession) -> int:
             or_(
                 AdminAuditLog.admin_id.in_(user_ids),
                 AdminAuditLog.target_id.in_(event_ids),
+                AdminAuditLog.target_id.in_(user_ids),
             )
         )
     )
-    # Bookings, reviews, favorites and notifications cascade with users and events.
+    # Bookings, reviews, favorites, notifications, subscriptions, reports, warnings and
+    # bans cascade with users and events.
     await session.execute(delete(Event).where(Event.id.in_(event_ids)))
     await session.execute(delete(User).where(User.id.in_(user_ids)))
     await session.flush()
@@ -434,7 +483,19 @@ def _notifications(
         )
 
     catan, brass = events["catan"].title, events["brass"].title
+    followed = Notification(
+        user_id=users["p1"].id,
+        notification_type=NotificationType.NEW_EVENT_FROM_FOLLOWED,
+        title="New Event Created",
+        message=f"Olena K. created a new event: {events['wingspan'].title}.",
+        metadata_payload={
+            "event_id": str(events["wingspan"].id),
+            "event_title": events["wingspan"].title,
+            "host_name": "Olena K.",
+        },
+    )
     return [
+        followed,
         note("org1", NotificationType.BOOKING_REQUESTED, "New Booking Request",
              f"Sofia Bondar requested a seat at {catan}.", "catan"),
         note("org1", NotificationType.BOOKING_REQUESTED, "New Booking Request",
@@ -461,6 +522,15 @@ async def seed_database(session: AsyncSession) -> dict[str, int]:
     for user_key, event_key in SEED_FAVORITES:
         session.add(Favorite(user_id=users[user_key].id, event_id=events[event_key].id))
     session.add_all(_notifications(users, events))
+    session.add_all(
+        OrganizerSubscription(
+            subscriber_id=users[subscriber].id,
+            organizer_id=users[organizer].id,
+            created_at=now - days * DAY,
+        )
+        for subscriber, organizer, days in SEED_SUBSCRIPTIONS
+    )
+    await seed_moderation(session, users, events, now)
     await session.flush()
     return {"created_users": len(users), "created_events": len(events)}
 

@@ -80,9 +80,7 @@
   },
   "reports": {
     "pageTitle": "User Reports",
-    "heading": "User Reports ({{count}})",
     "subtitle": "Review user reports and track organizer violations.",
-    "searchPlaceholder": "Search reporter or organizer…",
     "unknownUser": "Unknown user",
     "reportedBy": "Reporter: {{name}}",
     "viewEventPage": "View event page",
@@ -91,8 +89,6 @@
     "reject": "Reject",
     "reviewed": "Reviewed",
     "reviewedOn": "Reviewed {{date}}",
-    "previous": "Previous",
-    "next": "Next",
     "emptyTitle": "No reports found",
     "emptyDescription": "There are no reports matching the current filter.",
     "violationConfirmedToast": "Violation confirmed and organizer notified.",
@@ -100,7 +96,9 @@
     "rejectedToast": "Report rejected.",
     "resolveFailed": "Couldn't resolve the report. Please try again.",
     "tabs": {
-      "pending": "Pending ({{count}})",
+      "label": "Report status",
+      "pending": "Pending",
+      "pendingCount": "Pending ({{count}})",
       "violationConfirmed": "Violation Confirmed",
       "rejected": "Rejected"
     },
@@ -125,6 +123,12 @@
       "noteWarning": "Note: This user will receive an official warning notification. Repeated violations may lead to account ban.",
       "noteBan": "Note: This reaches 3 confirmed violations in 90 days. The user will be automatically banned for 30 days and their session will be revoked.",
       "confirm": "Confirm violation"
-    }
+    },
+    "search": {
+      "label": "Search reports",
+      "placeholder": "Search reporter, organizer or reason…",
+      "submit": "Search"
+    },
+    "summary": "Showing {{from}}–{{to}} of {{total}} reports"
   }
 }

@@ -125,8 +125,18 @@ class ComplaintRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class ComplaintQueueItem(ComplaintRead):
+    """A complaint as the admin queue shows it, with names and the organizer's strikes."""
+
+    author_name: str | None = None
+    target_user_name: str | None = None
+    target_strikes: int = Field(
+        description="Confirmed violations of the organizer that count toward the next automatic ban"
+    )
+
+
 class ComplaintPage(BaseModel):
-    items: list[ComplaintRead]
+    items: list[ComplaintQueueItem]
     total: int
     page: int
     total_pages: int
