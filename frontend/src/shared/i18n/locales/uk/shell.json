@@ -15,7 +15,8 @@
     "favorites": "Обране",
     "moderation": "Модерація",
     "reports": "Скарги",
-    "adminTools": "Інструменти",
+    "maintenance": "Технічні роботи",
+    "auditLog": "Журнал аудиту",
     "userPages": "Мої сторінки"
   },
   "userMenu": {

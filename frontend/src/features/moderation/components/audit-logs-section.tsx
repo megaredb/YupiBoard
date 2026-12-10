@@ -92,10 +92,6 @@ export function AuditLogsSection() {
 
   return (
     <Card size="lg">
-      <Card.Header>
-        <Card.Title size="lg">{t("moderation.auditLogs.title")}</Card.Title>
-        <Card.Description>{t("moderation.auditLogs.description")}</Card.Description>
-      </Card.Header>
       <Card.Content className="space-y-3">
         <AuditLogsList
           isPending={isPending}

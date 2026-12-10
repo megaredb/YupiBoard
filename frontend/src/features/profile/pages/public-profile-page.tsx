@@ -103,7 +103,7 @@ export function PublicProfilePage() {
   return (
     <div className="space-y-8 pb-12">
       <ProfileBanner imageUrl={user.banner_url} />
-      <div className="mx-auto -mt-20 max-w-5xl space-y-8 px-4 sm:px-6">
+      <div className="mx-auto -mt-20 max-w-7xl space-y-8 px-4 sm:px-6 desktop:px-10 2xl:max-w-(--page-wide-width)">
         <PublicProfileCard user={user} name={name} />
         <section className="space-y-6">
           <PublicEventsTabBar

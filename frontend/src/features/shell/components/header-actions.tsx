@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Flag, Plus, ShieldCheck, Wrench } from "lucide-react";
+import { Flag, Plus, ScrollText, ShieldCheck, Wrench } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { buttonVariants } from "@/shared/ui/button-variants";
 import { useCurrentUser, useLogout } from "@/features/auth";
@@ -8,12 +8,16 @@ import { LanguageToggle } from "@/features/shell/components/language-toggle";
 import { ThemeToggle } from "@/features/shell/components/theme-toggle";
 import { UserMenu } from "@/features/shell/components/user-menu";
 
-/** On phones the admin pages have no nav row, so they get icon links in the header. */
-const ADMIN_PHONE_LINKS = [
+/** Until the header is wide enough for the admin nav links (xl), admin pages get icon links. */
+const ADMIN_ICON_LINKS = [
   { to: "/moderation", labelKey: "shell.nav.moderation", icon: ShieldCheck },
   { to: "/reports", labelKey: "shell.nav.reports", icon: Flag },
-  { to: "/admin-tools", labelKey: "shell.nav.adminTools", icon: Wrench },
+  { to: "/maintenance", labelKey: "shell.nav.maintenance", icon: Wrench },
+  { to: "/audit-log", labelKey: "shell.nav.auditLog", icon: ScrollText },
 ] as const;
+
+const ACTIVE_ICON_LINK = { className: "bg-primary/15 text-primary" };
+const INACTIVE_ICON_LINK = { className: "text-foreground hover:bg-muted" };
 
 /**
  * Right side of the header. Signed-in users reach these actions from the Profile tab on phones,
@@ -43,12 +47,15 @@ export function HeaderActions() {
           <ThemeToggle />
         </div>
         {user.is_superuser &&
-          ADMIN_PHONE_LINKS.map(({ to, labelKey, icon: Icon }) => (
+          ADMIN_ICON_LINKS.map(({ to, labelKey, icon: Icon }) => (
             <Link
               key={to}
               to={to}
               aria-label={t(labelKey)}
-              className="inline-flex size-9 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-muted min-[48rem]:hidden"
+              title={t(labelKey)}
+              activeProps={ACTIVE_ICON_LINK}
+              inactiveProps={INACTIVE_ICON_LINK}
+              className="inline-flex size-9 items-center justify-center rounded-xl transition-colors xl:hidden"
             >
               <Icon aria-hidden className="size-5" />
             </Link>

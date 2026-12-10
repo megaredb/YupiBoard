@@ -17,7 +17,7 @@ export function EventHero({ photoUrl, isPromoted, promotedUntil, actions }: Even
     : t("events.promoted");
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden bg-linear-to-br from-primary/20 via-primary/10 to-muted desktop:rounded-2xl">
+    <div className="relative aspect-video w-full overflow-hidden bg-linear-to-br from-primary/20 via-primary/10 to-muted desktop:rounded-2xl 2xl:aspect-21/9">
       {photoUrl && (
         <img src={photoUrl} alt="" width={1600} height={900} className="size-full object-cover" />
       )}

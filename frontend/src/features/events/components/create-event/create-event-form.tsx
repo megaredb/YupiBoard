@@ -55,14 +55,18 @@ export function CreateEventForm({
 
   return (
     <FormProvider {...form}>
-      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+      <form
+        noValidate
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="space-y-5 desktop:grid desktop:grid-cols-2 desktop:gap-5 desktop:space-y-0"
+      >
         <GeneralSection />
         <ScheduleSection />
         <PlayersSection />
         <CoverSection />
-        {errorKey && <FormAlert message={t(errorKey)} />}
+        {errorKey && <FormAlert message={t(errorKey)} className="desktop:col-span-2" />}
 
-        <div className="space-y-3 border-t pt-5">
+        <div className="space-y-3 border-t pt-5 desktop:col-span-2">
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
             <div className="flex flex-col-reverse gap-3 sm:flex-row">
               <Button

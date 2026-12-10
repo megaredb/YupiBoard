@@ -15,7 +15,8 @@
     "favorites": "Favorites",
     "moderation": "Moderation",
     "reports": "Reports",
-    "adminTools": "Admin tools",
+    "maintenance": "Maintenance",
+    "auditLog": "Audit log",
     "userPages": "User pages"
   },
   "userMenu": {

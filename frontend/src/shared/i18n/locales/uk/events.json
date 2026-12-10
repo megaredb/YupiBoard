@@ -13,14 +13,14 @@
   "catalog": {
     "title": "Знайдіть свою наступну гру",
     "mobileTitle": "Події поруч",
-    "subtitle": "Гарні ігри. Нові друзі. Місце за столом у місті {{city}}.",
+    "subtitle": "Ігрові вечори та нові знайомства в місті {{city}}.",
     "found_one": "Знайдено {{count}} подію",
     "found_few": "Знайдено {{count}} події",
     "found_many": "Знайдено {{count}} подій",
     "found_other": "Знайдено {{count}} події",
-    "emptyTitle": "Нічого не знайдено...",
+    "emptyTitle": "Нічого не знайдено",
     "emptyDescription": "Спробуйте скинути фільтри або виправити пошуковий запит.",
-    "subtitleNearby": "Гарні ігри. Нові друзі. Місце за столом поруч."
+    "subtitleNearby": "Ігрові вечори та нові знайомства поруч із вами."
   },
   "collection": {
     "found_one": "{{count}} подія",
@@ -72,7 +72,7 @@
     "showResults_other": "Показати {{count}} події",
     "date": "Дата",
     "dateFrom": "З",
-    "dateTo": "По",
+    "dateTo": "До",
     "datePresets": "Швидкі дати",
     "today": "Сьогодні",
     "weekend": "Ці вихідні",
@@ -89,7 +89,7 @@
     "ratingOption_many": "Від {{count}} зірок",
     "ratingOption_other": "Від {{count}} зірки",
     "anyDate": "Будь-яка дата",
-    "fromMyLocation": "Від вашої геолокації",
+    "fromMyLocation": "Від вашого місцезнаходження",
     "myLocation": {
       "label": "Моя геолокація",
       "coordinates": "{{lat}}, {{lon}}",
@@ -99,9 +99,9 @@
   "details": {
     "pageTitle": "Подія",
     "backToEvents": "Назад до подій",
-    "about": "Про цей вечір",
+    "about": "Про подію",
     "readMore": "Читати далі",
-    "meetOrganizer": "Ваш організатор",
+    "meetOrganizer": "Організатор",
     "viewProfile": "До профілю",
     "organizerRating": "Рейтинг організатора: {{rating}}",
     "memberSince": "На YupiBoard з {{date}}",
@@ -113,16 +113,16 @@
     "favorite": "Обране",
     "opensMap": "(відкриває мапу)",
     "timeWithZone": "{{time}} · {{zone}}",
-    "eventsHosted_one": "Провів {{count}} подію",
-    "eventsHosted_few": "Провів {{count}} події",
-    "eventsHosted_many": "Провів {{count}} подій",
-    "eventsHosted_other": "Провів {{count}} подій",
+    "eventsHosted_one": "{{count}} проведена подія",
+    "eventsHosted_few": "{{count}} проведені події",
+    "eventsHosted_many": "{{count}} проведених подій",
+    "eventsHosted_other": "{{count}} проведеної події",
     "shareUnavailable": "Цією подією не можна поділитися",
-    "shareMessage": "Приєднуйтесь до «{{title}}» на YupiBoard!"
+    "shareMessage": "Приєднуйтеся до «{{title}}» на YupiBoard!"
   },
   "booking": {
     "title": "Ваше місце за столом",
-    "subtitle": "Один вечір. Безліч чудових ходів.",
+    "subtitle": "Забронюйте місце на ігровий вечір.",
     "perPerson": "/ особа",
     "seatsAvailable": "Вільно {{left}} з {{total}} місць",
     "seatsAvailableShort": "Є вільні місця",
@@ -148,7 +148,7 @@
     "hostTitle": "Ціна місця",
     "goToPlayers": "До гравців",
     "rejected": "Відхилено",
-    "cancel": "Скасувати бронь",
+    "cancel": "Скасувати бронювання",
     "cancelFailed": "Не вдалося скасувати бронювання. Спробуйте ще раз.",
     "cancelDialog": {
       "title": "Скасувати заявку?",
@@ -179,7 +179,7 @@
       "description": "Дайте події зрозумілу назву й розкажіть, чого очікувати."
     },
     "when": {
-      "title": "Коли й де"
+      "title": "Час і місце"
     },
     "players": {
       "title": "Гравці та ціна"
@@ -198,7 +198,7 @@
       "descriptionPlaceholder": "У що гратимете, рівень досвіду, правила, що взяти з собою…",
       "date": "Дата",
       "time": "Час початку",
-      "duration": "Тривалість (годин)",
+      "duration": "Тривалість (год)",
       "durationDecrease": "Коротша тривалість",
       "durationIncrease": "Довша тривалість",
       "city": "Місто",
@@ -212,7 +212,7 @@
       "price": "Ціна для гравця (грн)",
       "priceHint": "0 — безкоштовно",
       "venueName": "Назва закладу",
-      "venueNamePlaceholder": "Напр., антикафе «Гільдія»"
+      "venueNamePlaceholder": "напр., антикафе «Гільдія»"
     },
     "verifyEmailRequired": "Підтвердьте пошту, щоб створювати події. Посилання надіслано на {{email}}.",
     "verifyEmailFirst": "Підтвердьте пошту, перш ніж створювати події.",
@@ -223,16 +223,16 @@
       "unavailable": "Підказки недоступні. Введіть адресу вручну.",
       "empty": "Збігів немає. Перевірте написання або спробуйте українську назву.",
       "picked": "Точне розташування збережено.",
-      "addHouseNumber": "Додайте номер будинку, напр.: Сумська 10."
+      "addHouseNumber": "Додайте номер будинку, напр., Сумська, 10."
     }
   },
   "search": {
     "label": "Пошук подій",
-    "placeholder": "Шукати події, ігри…",
+    "placeholder": "Пошук подій та ігор…",
     "submit": "Шукати"
   },
   "sort": {
-    "label": "Сортувати",
+    "label": "Сортування",
     "distanceAsc": "Відстань ↑",
     "distanceDesc": "Відстань ↓",
     "dateAsc": "Дата ↑",
@@ -250,8 +250,8 @@
     "cancelledByPlayer": "Скасовано гравцем",
     "cancelledBySystem": "Скасовано",
     "removedByOrganizer": "Вилучено",
-    "attended": "Прийшов",
-    "noShow": "Не прийшов"
+    "attended": "Відвідано",
+    "noShow": "Пропущено"
   },
   "participants": {
     "title": "Учасники ({{taken}}/{{total}})",
@@ -264,8 +264,8 @@
     "decline": "Відхилити",
     "declineDialog": {
       "title": "Відхилити учасника?",
-      "description": "Оберіть причину для {{name}}. Гравця буде сповіщено, і він не зможе знову подати заявку.",
-      "reasonsLabel": "Причина (обов'язково)",
+      "description": "Оберіть причину для {{name}}. Гравець отримає сповіщення, а повторно подати заявку буде неможливо.",
+      "reasonsLabel": "Причина (обов’язково)",
       "reasons": {
         "experience": "Замало досвіду для цієї гри",
         "requirements": "Не відповідає правилам події",
@@ -293,10 +293,10 @@
     "waitlistTitle": "Черга ({{count}})",
     "waitlistHint": "Прийняті гравці автоматично отримають вільне місце.",
     "waitlistAccepted": "Прийнято · наступне місце",
-    "eventsPlayed_one": "Зіграв у {{count}} події",
-    "eventsPlayed_few": "Зіграв у {{count}} подіях",
-    "eventsPlayed_many": "Зіграв у {{count}} подіях",
-    "eventsPlayed_other": "Зіграв у {{count}} подіях"
+    "eventsPlayed_one": "Участь у {{count}} події",
+    "eventsPlayed_few": "Участь у {{count}} подіях",
+    "eventsPlayed_many": "Участь у {{count}} подіях",
+    "eventsPlayed_other": "Участь у {{count}} події"
   },
   "cancelEvent": {
     "button": "Скасувати",
@@ -318,7 +318,7 @@
     "failed": "Не вдалося завершити подію. Спробуйте ще раз.",
     "dialog": {
       "title": "Завершити цю подію?",
-      "description": "Почнеться 48-годинне вікно для відгуків і відмітки присутності.",
+      "description": "Протягом 48 годин можна буде залишити відгуки й відмітити присутність.",
       "keep": "Залишити активною",
       "confirm": "Завершити подію"
     }
@@ -329,8 +329,8 @@
     "noReason": "Причину не вказано."
   },
   "attendance": {
-    "present": "Був",
-    "absent": "Не прийшов",
+    "present": "Присутній",
+    "absent": "Відсутній",
     "saved": "Присутність збережено",
     "saveFailed": "Не вдалося зберегти присутність. Спробуйте ще раз.",
     "mark": "Відмітити",
@@ -338,11 +338,11 @@
     "popoverTitle": "Гравець був за столом?",
     "summary": "Підтверджено ({{total}}): були — {{attended}} · не прийшли — {{noShow}} · не відмічено — {{notMarked}}",
     "changeUntil": "Можна змінити до:",
-    "hoursLeft_one": "(залишилась {{count}} год)",
-    "hoursLeft_few": "(залишилось {{count}} год)",
-    "hoursLeft_many": "(залишилось {{count}} год)",
-    "hoursLeft_other": "(залишилось {{count}} год)",
-    "closed": "Відвідуваність остаточна з {{date}}."
+    "hoursLeft_one": "(залишилася {{count}} год)",
+    "hoursLeft_few": "(залишилося {{count}} год)",
+    "hoursLeft_many": "(залишилося {{count}} год)",
+    "hoursLeft_other": "(залишилося {{count}} год)",
+    "closed": "Відмітки присутності остаточні з {{date}}."
   },
   "eventStatus": {
     "onModeration": "На модерації",
@@ -360,8 +360,8 @@
     "failed": "Не вдалося надіслати скаргу. Спробуйте ще раз.",
     "dialog": {
       "title": "Поскаржитися на «{{title}}»?",
-      "description": "Розкажіть, що не так із подією «{{title}}». Команда модерації розгляне вашу скаргу анонімно.",
-      "reasonsLabel": "Причина (обов'язково)",
+      "description": "Опишіть, що не так із подією «{{title}}». Модератори розглянуть скаргу анонімно.",
+      "reasonsLabel": "Причина (обов’язково)",
       "otherPlaceholder": "Додайте деталі, які допоможуть нам розглянути скаргу…",
       "confirm": "Поскаржитися"
     },

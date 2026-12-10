@@ -131,11 +131,6 @@
     },
     "summary": "Showing {{from}}–{{to}} of {{total}} reports"
   },
-  "adminTools": {
-    "pageTitle": "Admin tools",
-    "title": "Admin tools",
-    "description": "Manage scheduled maintenance notices and review administrative audit logs."
-  },
   "banDialog": {
     "trigger": "Ban user (30d)",
     "title": "Ban user for 30 days?",
@@ -175,6 +170,8 @@
   "maintenance": {
     "title": "Maintenance notices",
     "description": "Schedule a public banner to inform users about upcoming maintenance windows.",
+    "formTitle": "New notice",
+    "listTitle": "Notices",
     "titleLabel": "Title",
     "messageLabel": "Message",
     "startsAtLabel": "Starts at",
