@@ -1,5 +1,6 @@
 import logging
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -9,13 +10,20 @@ from app.core.taskiq import broker
 from app.modules.events.models import Event
 from app.modules.notifications.delivery_repository import NotificationDeliveryRepository
 from app.modules.notifications.enums import NotificationType
+from app.modules.notifications.models import (
+    Notification,
+    NotificationDelivery,
+    PushDevice,
+)
+from app.modules.notifications.push_copy import PushCopy, render_push_copy
 from app.modules.notifications.push_repository import PushDeviceRepository
 from app.modules.notifications.push_sender import (
     PushMessage,
+    PushSendOutcome,
     send_push_messages,
     send_push_messages_detailed,
 )
-from app.modules.notifications.push_service import PushDeviceService
+from app.modules.notifications.push_service import PushDeviceService, _build_message
 from app.modules.notifications.reminders import EventReminderService
 from app.modules.notifications.repository import NotificationRepository
 from app.modules.notifications.schemas import PushJob
@@ -26,6 +34,68 @@ logger = logging.getLogger("yupiboard.notifications")
 REMINDER_TYPES = frozenset(
     {NotificationType.REMINDER_24H, NotificationType.REMINDER_2H}
 )
+
+
+def _render_delivery_message(
+    delivery: NotificationDelivery,
+    notification: Notification,
+    device: PushDevice,
+    job: PushJob | None = None,
+) -> PushMessage:
+    if job is not None:
+        return _build_message(job, device)
+
+    title, body = notification.title, notification.message
+    if delivery.push_copy is not None:
+        try:
+            copy = PushCopy.model_validate(delivery.push_copy)
+            title, body = render_push_copy(
+                notification.notification_type, copy, device.language
+            )
+        except Exception:
+            logger.exception(
+                "Failed to render localized push copy for %s",
+                notification.notification_type,
+            )
+
+    event_id_raw = (notification.metadata_payload or {}).get("event_id")
+    data = {
+        "notification_id": str(notification.id),
+        "notification_type": notification.notification_type.value,
+    }
+    if isinstance(event_id_raw, str) and event_id_raw:
+        data["event_id"] = event_id_raw
+    return PushMessage(token=device.token, title=title, body=body, data=data)
+
+
+async def _apply_delivery_outcomes(
+    delivery_repo: NotificationDeliveryRepository,
+    push_repo: PushDeviceRepository,
+    sendable: Sequence[tuple[NotificationDelivery, PushMessage]],
+    outcome: PushSendOutcome,
+    now: datetime,
+) -> int:
+    sent_count = 0
+    for (delivery, _msg), result in zip(sendable, outcome.results, strict=True):
+        if result.sent:
+            await delivery_repo.mark_sent(delivery)
+            sent_count += 1
+        elif result.dead_token:
+            await delivery_repo.record_failure(
+                delivery,
+                result.error or "Device token invalid",
+                now=now,
+                permanent=True,
+            )
+        else:
+            await delivery_repo.record_failure(
+                delivery,
+                result.error or "Push delivery failed",
+                now=now,
+            )
+    if outcome.dead_tokens:
+        await push_repo.delete_tokens(outcome.dead_tokens)
+    return sent_count
 
 
 @broker.task(schedule=[{"cron": "0 3 * * *"}])
@@ -56,7 +126,6 @@ async def dispatch_pending_push_deliveries() -> int:
     if not settings.is_push_enabled:
         return 0
     now = datetime.now(UTC)
-    sent_count = 0
     async with async_session_maker() as session, session.begin():
         repo = NotificationDeliveryRepository(session)
         push_repo = PushDeviceRepository(session)
@@ -64,7 +133,7 @@ async def dispatch_pending_push_deliveries() -> int:
         if not due:
             return 0
 
-        sendable: list[tuple[Any, PushMessage]] = []
+        sendable: list[tuple[NotificationDelivery, PushMessage]] = []
         for delivery, notification, device in due:
             event_id_raw = (notification.metadata_payload or {}).get("event_id")
             if notification.notification_type in REMINDER_TYPES and isinstance(
@@ -83,22 +152,8 @@ async def dispatch_pending_push_deliveries() -> int:
                 except ValueError:
                     pass
 
-            data = {
-                "notification_id": str(notification.id),
-                "notification_type": notification.notification_type.value,
-            }
-            if isinstance(event_id_raw, str) and event_id_raw:
-                data["event_id"] = event_id_raw
             sendable.append(
-                (
-                    delivery,
-                    PushMessage(
-                        token=device.token,
-                        title=notification.title,
-                        body=notification.message,
-                        data=data,
-                    ),
-                )
+                (delivery, _render_delivery_message(delivery, notification, device))
             )
 
         if not sendable:
@@ -112,22 +167,7 @@ async def dispatch_pending_push_deliveries() -> int:
             logger.warning("Push batch dispatch failed: %s", exc)
             return 0
 
-        for delivery, msg in sendable:
-            if msg.token in outcome.sent_tokens:
-                await repo.mark_sent(delivery)
-                sent_count += 1
-            elif msg.token in outcome.dead_tokens:
-                await repo.record_failure(
-                    delivery, "Device token invalid", now=now, permanent=True
-                )
-            else:
-                error_msg = outcome.failed_errors.get(msg.token, "Push delivery failed")
-                await repo.record_failure(delivery, error_msg, now=now)
-
-        if outcome.dead_tokens:
-            await push_repo.delete_tokens(outcome.dead_tokens)
-
-    return sent_count
+        return await _apply_delivery_outcomes(repo, push_repo, sendable, outcome, now)
 
 
 @broker.task
@@ -140,15 +180,21 @@ async def send_push_notifications(jobs: list[dict[str, Any]]) -> int:
     async with async_session_maker() as session, session.begin():
         delivery_repo = NotificationDeliveryRepository(session)
         push_repo = PushDeviceRepository(session)
+        notification_ids = list(jobs_by_notification_id.keys())
         due = (
-            await delivery_repo.lock_due_pending(
-                now, notification_ids=list(jobs_by_notification_id.keys())
-            )
-            if jobs_by_notification_id
+            await delivery_repo.lock_due_pending(now, notification_ids=notification_ids)
+            if notification_ids
             else []
         )
         if not due:
-            # Fallback for callers/tests invoking send_push_notifications directly without delivery rows.
+            # If delivery rows already exist (already sent, failed, or waiting for scheduled
+            # retry), never fall back to untracked sends that could cause duplicate pushes.
+            if notification_ids and await delivery_repo.exists_for_notifications(
+                notification_ids
+            ):
+                return 0
+            # Legacy fallback for callers/tests invoking send_push_notifications directly without
+            # persisted NotificationDelivery rows.
             push_service = PushDeviceService(push_repo)
             messages = await push_service.build_messages(parsed)
             if not messages:
@@ -158,28 +204,18 @@ async def send_push_notifications(jobs: list[dict[str, Any]]) -> int:
                 await push_service.forget_tokens(dead_tokens)
             return len(messages) - len(dead_tokens)
 
-        from app.modules.notifications.push_service import _build_message
-
-        sendable: list[tuple[Any, PushMessage]] = []
-        for delivery, notification, device in due:
-            job = jobs_by_notification_id.get(notification.id)
-            if job is not None:
-                msg = _build_message(job, device)
-            else:
-                event_id_raw = (notification.metadata_payload or {}).get("event_id")
-                data = {
-                    "notification_id": str(notification.id),
-                    "notification_type": notification.notification_type.value,
-                }
-                if isinstance(event_id_raw, str) and event_id_raw:
-                    data["event_id"] = event_id_raw
-                msg = PushMessage(
-                    token=device.token,
-                    title=notification.title,
-                    body=notification.message,
-                    data=data,
-                )
-            sendable.append((delivery, msg))
+        sendable = [
+            (
+                delivery,
+                _render_delivery_message(
+                    delivery,
+                    notification,
+                    device,
+                    job=jobs_by_notification_id.get(notification.id),
+                ),
+            )
+            for delivery, notification, device in due
+        ]
 
         try:
             outcome = await send_push_messages_detailed([msg for _, msg in sendable])
@@ -189,20 +225,6 @@ async def send_push_notifications(jobs: list[dict[str, Any]]) -> int:
             logger.warning("Push batch dispatch failed: %s", exc)
             return 0
 
-        sent_count = 0
-        for delivery, msg in sendable:
-            if msg.token in outcome.sent_tokens:
-                await delivery_repo.mark_sent(delivery)
-                sent_count += 1
-            elif msg.token in outcome.dead_tokens:
-                await delivery_repo.record_failure(
-                    delivery, "Device token invalid", now=now, permanent=True
-                )
-            else:
-                err = outcome.failed_errors.get(msg.token, "Push delivery failed")
-                await delivery_repo.record_failure(delivery, err, now=now)
-
-        if outcome.dead_tokens:
-            await push_repo.delete_tokens(outcome.dead_tokens)
-
-        return sent_count
+        return await _apply_delivery_outcomes(
+            delivery_repo, push_repo, sendable, outcome, now
+        )

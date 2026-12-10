@@ -148,3 +148,4 @@ class NotificationDelivery(Base, UUIDMixin, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    push_copy: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)

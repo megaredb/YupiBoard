@@ -19,6 +19,7 @@ from app.modules.notifications.enums import NotificationType, PushLanguage
 from app.modules.notifications.models import (
     DeliveryStatus,
     Notification,
+    NotificationDelivery,
     PushDevice,
 )
 from app.modules.notifications.repository import NotificationRepository
@@ -530,3 +531,205 @@ async def test_create_admin_script_creates_and_promotes(
         update_password=True,
     )
     assert "Promoted" in msg2
+
+
+@pytest.mark.asyncio
+async def test_push_enqueue_waits_for_commit_discards_on_rollback_and_never_duplicates(
+    db_session: AsyncSession,
+    create_mock_user,
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import asyncio
+    from unittest.mock import AsyncMock, patch
+
+    from app.modules.notifications import tasks as notification_tasks
+    from app.modules.notifications.push_sender import PushMessageResult, PushSendOutcome
+    from app.modules.notifications.repository import NotificationRepository
+    from app.modules.notifications.schemas import NotificationCreate
+    from app.modules.notifications.service import NotificationService
+    from tests.conftest import TestSessionLocal
+
+    monkeypatch.setattr(notification_tasks, "async_session_maker", TestSessionLocal)
+    key_file = tmp_path / "firebase.json"
+    key_file.write_text("{}")
+
+    user, _ = await create_mock_user()
+    user_id = user.id
+    device = PushDevice(
+        user_id=user_id,
+        token=f"post-commit-tok-{uuid.uuid4().hex}",
+        language=PushLanguage.EN,
+    )
+    db_session.add(device)
+    await db_session.commit()
+
+    service = NotificationService(
+        NotificationRepository(db_session), realtime=AsyncMock()
+    )
+
+    with (
+        patch.object(settings, "FIREBASE_CREDENTIALS_FILE", str(key_file)),
+        patch(
+            "app.modules.notifications.tasks.send_push_notifications.kiq",
+            new_callable=AsyncMock,
+        ) as kiq_mock,
+    ):
+        # 1. Rolled-back notification must NEVER enqueue a push.
+        await service.notify(
+            NotificationCreate(
+                user_id=user_id,
+                notification_type=NotificationType.EVENT_UPDATED,
+                title="Rolled back",
+                message="Should not enqueue",
+            )
+        )
+        assert kiq_mock.await_count == 0
+        await db_session.rollback()
+        await asyncio.sleep(0)
+        assert kiq_mock.await_count == 0
+
+        # 2. Committed notification enqueues ONLY after commit.
+        notif = await service.notify(
+            NotificationCreate(
+                user_id=user_id,
+                notification_type=NotificationType.EVENT_APPROVED,
+                title="Committed",
+                message="Should enqueue once",
+            )
+        )
+        notif_id = notif.id
+        assert kiq_mock.await_count == 0
+        await db_session.commit()
+        await asyncio.sleep(0)
+        assert kiq_mock.await_count == 1
+        [jobs] = kiq_mock.await_args.args
+
+    # 3. Running send_push_notifications twice must deliver exactly once (no fallback duplicate).
+    with patch(
+        "app.modules.notifications.tasks.send_push_messages_detailed",
+        new=AsyncMock(
+            return_value=PushSendOutcome(
+                results=[PushMessageResult(sent=True)],
+                dead_tokens=set(),
+            )
+        ),
+    ) as send_mock:
+        first_sent = await notification_tasks.send_push_notifications(jobs)
+        second_sent = await notification_tasks.send_push_notifications(jobs)
+
+    assert first_sent == 1
+    assert second_sent == 0
+    assert send_mock.await_count == 1
+
+    delivery = await db_session.scalar(
+        select(NotificationDelivery).where(
+            NotificationDelivery.notification_id == notif_id
+        )
+    )
+    assert delivery is not None
+    assert delivery.status == DeliveryStatus.SENT
+
+
+@pytest.mark.asyncio
+async def test_push_batch_tracks_outcomes_per_message_and_preserves_uk_retry_copy(
+    db_session: AsyncSession,
+    create_mock_user,
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from unittest.mock import AsyncMock, patch
+
+    from app.modules.notifications import tasks as notification_tasks
+    from app.modules.notifications.push_copy import PushCopy
+    from app.modules.notifications.push_sender import PushMessageResult, PushSendOutcome
+    from app.modules.notifications.repository import NotificationRepository
+    from app.modules.notifications.schemas import NotificationCreate
+    from app.modules.notifications.service import NotificationService
+    from tests.conftest import TestSessionLocal
+
+    monkeypatch.setattr(notification_tasks, "async_session_maker", TestSessionLocal)
+    key_file = tmp_path / "firebase.json"
+    key_file.write_text("{}")
+
+    user, _ = await create_mock_user()
+    device = PushDevice(
+        user_id=user.id,
+        token=f"same-device-tok-{uuid.uuid4().hex}",
+        language=PushLanguage.UK,
+    )
+    db_session.add(device)
+    await db_session.commit()
+
+    service = NotificationService(
+        NotificationRepository(db_session), realtime=AsyncMock()
+    )
+    with patch.object(settings, "FIREBASE_CREDENTIALS_FILE", None):
+        n_ok = await service.notify(
+            NotificationCreate(
+                user_id=user.id,
+                notification_type=NotificationType.EVENT_APPROVED,
+                title="Event Approved",
+                message="English fallback 1",
+                push_copy=PushCopy(params={"event": "Catan"}),
+            )
+        )
+        n_retry = await service.notify(
+            NotificationCreate(
+                user_id=user.id,
+                notification_type=NotificationType.EVENT_APPROVED,
+                title="Event Approved",
+                message="English fallback 2",
+                push_copy=PushCopy(params={"event": "Dune"}),
+            )
+        )
+        n_ok_id = n_ok.id
+        n_retry_id = n_retry.id
+        await db_session.commit()
+
+    captured_messages = []
+
+    async def fake_send(messages):
+        captured_messages.extend(messages)
+        # First message succeeds, second fails transiently — both share the same device token!
+        return PushSendOutcome(
+            results=[
+                PushMessageResult(sent=True),
+                PushMessageResult(sent=False, error="FCM 503"),
+            ],
+            dead_tokens=set(),
+        )
+
+    with (
+        patch.object(settings, "FIREBASE_CREDENTIALS_FILE", str(key_file)),
+        patch(
+            "app.modules.notifications.tasks.send_push_messages_detailed",
+            side_effect=fake_send,
+        ),
+    ):
+        sent_count = await notification_tasks.dispatch_pending_push_deliveries()
+
+    assert sent_count == 1
+    assert len(captured_messages) == 2
+    # Localized Ukrainian copy preserved on cron dispatch!
+    assert "Catan" in captured_messages[0].body
+    assert "опубліковано" in captured_messages[0].body.lower()
+    assert "Dune" in captured_messages[1].body
+    assert "опубліковано" in captured_messages[1].body.lower()
+
+    db_session.expire_all()
+    d_ok = await db_session.scalar(
+        select(NotificationDelivery).where(
+            NotificationDelivery.notification_id == n_ok_id
+        )
+    )
+    d_retry = await db_session.scalar(
+        select(NotificationDelivery).where(
+            NotificationDelivery.notification_id == n_retry_id
+        )
+    )
+    assert d_ok is not None and d_ok.status == DeliveryStatus.SENT
+    assert d_retry is not None and d_retry.status == DeliveryStatus.PENDING
+    assert d_retry.attempts == 1
+    assert d_retry.last_error == "FCM 503"
+

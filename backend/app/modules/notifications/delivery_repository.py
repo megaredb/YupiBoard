@@ -1,6 +1,7 @@
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,7 +27,12 @@ class NotificationDeliveryRepository:
         self.session = session
 
     async def create_for_notifications(
-        self, notifications: Sequence[Notification], *, now: datetime | None = None
+        self,
+        notifications: Sequence[Notification],
+        *,
+        push_copy_by_notification: Mapping[uuid.UUID, dict[str, Any] | None]
+        | None = None,
+        now: datetime | None = None,
     ) -> list[NotificationDelivery]:
         if not notifications:
             return []
@@ -39,8 +45,10 @@ class NotificationDeliveryRepository:
         for device in devices_result.scalars().all():
             devices_by_user.setdefault(device.user_id, []).append(device)
 
+        copy_map = push_copy_by_notification or {}
         deliveries: list[NotificationDelivery] = []
         for notification in notifications:
+            push_copy = copy_map.get(notification.id)
             for device in devices_by_user.get(notification.user_id, ()):
                 delivery = NotificationDelivery(
                     notification_id=notification.id,
@@ -48,12 +56,26 @@ class NotificationDeliveryRepository:
                     status=DeliveryStatus.PENDING,
                     attempts=0,
                     next_attempt_at=current,
+                    push_copy=push_copy,
                 )
                 self.session.add(delivery)
                 deliveries.append(delivery)
         if deliveries:
             await self.session.flush()
         return deliveries
+
+    async def exists_for_notifications(
+        self, notification_ids: Sequence[uuid.UUID]
+    ) -> bool:
+        if not notification_ids:
+            return False
+        stmt = (
+            select(NotificationDelivery.id)
+            .where(NotificationDelivery.notification_id.in_(notification_ids))
+            .limit(1)
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none() is not None
 
     async def lock_due_pending(
         self,

@@ -59,19 +59,24 @@ def _is_dead_token(error: Exception | None) -> bool:
 
 
 @dataclass(frozen=True, slots=True)
+class PushMessageResult:
+    sent: bool
+    dead_token: bool = False
+    error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class PushSendOutcome:
-    sent_tokens: set[str]
+    results: list[PushMessageResult]
     dead_tokens: set[str]
-    failed_errors: dict[str, str]
 
 
 async def send_push_messages_detailed(
     messages: Sequence[PushMessage],
 ) -> PushSendOutcome:
-    """Sends messages and classifies each token as sent, dead, or transiently failed."""
-    sent_tokens: set[str] = set()
+    """Sends messages and returns a per-message outcome aligned 1-to-1 with `messages`."""
+    results: list[PushMessageResult] = []
     dead_tokens: set[str] = set()
-    failed_errors: dict[str, str] = {}
     app = _get_app()
     for start in range(0, len(messages), FCM_BATCH_SIZE):
         batch = messages[start : start + FCM_BATCH_SIZE]
@@ -80,18 +85,23 @@ async def send_push_messages_detailed(
         )
         for message, result in zip(batch, response.responses, strict=True):
             if result.success:
-                sent_tokens.add(message.token)
+                results.append(PushMessageResult(sent=True))
             elif _is_dead_token(result.exception):
                 dead_tokens.add(message.token)
+                results.append(
+                    PushMessageResult(
+                        sent=False,
+                        dead_token=True,
+                        error="Device token invalid",
+                    )
+                )
             else:
-                err_msg = str(result.exception) if result.exception else "Unknown FCM error"
-                failed_errors[message.token] = err_msg
+                err_msg = (
+                    str(result.exception) if result.exception else "Unknown FCM error"
+                )
+                results.append(PushMessageResult(sent=False, error=err_msg))
                 logger.warning("FCM push failed: %s", err_msg)
-    return PushSendOutcome(
-        sent_tokens=sent_tokens,
-        dead_tokens=dead_tokens,
-        failed_errors=failed_errors,
-    )
+    return PushSendOutcome(results=results, dead_tokens=dead_tokens)
 
 
 async def send_push_messages(messages: Sequence[PushMessage]) -> set[str]:
