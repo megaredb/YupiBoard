@@ -249,7 +249,7 @@ async def test_quote_rejects_promotion_already_reaching_event_start() -> None:
     event.promoted_to_datetime = event.start_datetime
     service, *_ = _service(event=event)
 
-    with pytest.raises(ConflictException, match="already promoted"):
+    with pytest.raises(ConflictException, match="until it starts"):
         await service.quote(event.id, user, 1)
 
 
@@ -280,7 +280,7 @@ async def test_quote_rejects_promotion_already_reaching_horizon() -> None:
     )
     service, *_ = _service(event=event)
 
-    with pytest.raises(ConflictException, match="already promoted"):
+    with pytest.raises(ConflictException, match="maximum 16 days"):
         await service.quote(event.id, user, 1)
 
 

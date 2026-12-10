@@ -22,8 +22,8 @@ function AuditLogRow({ log }: { log: AdminAuditLogRead }) {
     : null;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm">
-      <div className="space-y-0.5">
+    <div className="flex flex-col gap-1.5 rounded-lg border border-border p-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+      <div className="min-w-0 space-y-0.5">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="muted">{toText(getAuditActionLabel(log.action_type))}</Badge>
           <span className="text-xs text-muted-foreground">
@@ -32,7 +32,9 @@ function AuditLogRow({ log }: { log: AdminAuditLogRead }) {
         </div>
         {reason && <p className="text-muted-foreground">{reason}</p>}
       </div>
-      <span className="text-xs text-muted-foreground">{formatShortDateTime(log.executed_at)}</span>
+      <span className="shrink-0 text-xs text-muted-foreground">
+        {formatShortDateTime(log.executed_at)}
+      </span>
     </div>
   );
 }

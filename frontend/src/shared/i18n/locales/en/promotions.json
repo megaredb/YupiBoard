@@ -24,7 +24,8 @@
     "pickDays": "Choose the number of days to see the price.",
     "currentUntil": "Already promoted until {{date}}. New days are added after that.",
     "endsAtStart": "The promotion ends when the event starts, so the last day is shorter.",
-    "cannotExtend": "This promotion can't be extended: it already runs until the event starts or the maximum of {{count}} days ahead."
+    "cannotExtendUntilStart": "This event is already promoted until it starts, so no more days can be added.",
+    "cannotExtendHorizon": "The promotion already reaches the maximum of {{count}} days ahead. You can add more days as it runs down."
   },
   "result": {
     "promoted": {

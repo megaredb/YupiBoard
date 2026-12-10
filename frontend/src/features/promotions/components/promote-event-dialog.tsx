@@ -7,6 +7,7 @@ import { CurrentPromotionNote } from "@/features/promotions/components/current-p
 import { PromotionDaysField } from "@/features/promotions/components/promotion-days-field";
 import { PromotionQuoteSummary } from "@/features/promotions/components/promotion-quote-summary";
 import { usePromoteEventForm } from "@/features/promotions/hooks/use-promote-event-form";
+import { CANNOT_EXTEND_KEYS } from "@/features/promotions/lib/cannot-extend-keys";
 import { MAX_PROMOTION_DAYS } from "@/features/promotions/lib/promotion-period";
 
 interface PromoteEventDialogProps {
@@ -16,7 +17,7 @@ interface PromoteEventDialogProps {
 
 export function PromoteEventDialog({ event, onClose }: PromoteEventDialogProps) {
   const { t } = useTranslation();
-  const { form, maxDays, quote, isPending, canPay, submit } = usePromoteEventForm(event);
+  const { form, maxDays, limit, quote, isPending, canPay, submit } = usePromoteEventForm(event);
   const isAtMaxLimit = maxDays < 1;
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) onClose();
@@ -32,7 +33,7 @@ export function PromoteEventDialog({ event, onClose }: PromoteEventDialogProps) 
         <CurrentPromotionNote promotedUntil={event.promoted_until} />
         <PromotionDaysField form={form} maxDays={maxDays} />
         {isAtMaxLimit ? (
-          <FormAlert message={t("promotions.dialog.cannotExtend", { count: MAX_PROMOTION_DAYS })} />
+          <FormAlert message={t(CANNOT_EXTEND_KEYS[limit], { count: MAX_PROMOTION_DAYS })} />
         ) : (
           <>
             <PromotionQuoteSummary quote={quote} eventStart={event.start_datetime} />

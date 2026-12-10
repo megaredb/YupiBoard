@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/shared/lib/cn";
 import { formatShortDateTime } from "@/shared/lib/format/format-date";
+import { keepOnOneLine } from "@/shared/lib/format/keep-on-one-line";
 import { buttonVariants } from "@/shared/ui/button-variants";
 
 const route = getRouteApi("/banned");
@@ -12,7 +13,7 @@ function formatBannedUntil(until: string | undefined): string | null {
   if (!until) return null;
   const parsed = new Date(until);
   if (Number.isNaN(parsed.getTime())) return null;
-  return formatShortDateTime(until);
+  return keepOnOneLine(formatShortDateTime(until));
 }
 
 export function BannedPage() {

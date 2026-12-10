@@ -298,9 +298,14 @@ class PromotionService:
         )
         limit = min(event.start_datetime, promoted_from + horizon_days * ONE_DAY)
         if promoted_from >= limit:
+            if limit == event.start_datetime:
+                raise ConflictException(
+                    "Event is already promoted until it starts; "
+                    "the promotion cannot be extended"
+                )
             raise ConflictException(
-                "Event is already promoted until it starts or for the maximum "
-                f"{MAX_PROMOTION_DAYS} days ahead; the promotion cannot be extended"
+                f"Event is already promoted for the maximum {MAX_PROMOTION_DAYS} days "
+                "ahead; the promotion cannot be extended yet"
             )
         promoted_until = min(promoted_from + days * ONE_DAY, limit)
         days = paid_days(promoted_from, promoted_until)

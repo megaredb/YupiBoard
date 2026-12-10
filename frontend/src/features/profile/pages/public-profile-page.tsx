@@ -71,7 +71,7 @@ function PublicProfileCard({ user, name }: { user: UserPublicRead; name: string 
       showCity
       avatar={<UserAvatar name={name} avatarUrl={user.avatar_url} className="size-16 sm:size-20" />}
       action={
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
           <SubscribeButton organizerId={user.id} isFollowing={Boolean(user.is_following)} />
           <BanUserButton userId={user.id} />
         </div>

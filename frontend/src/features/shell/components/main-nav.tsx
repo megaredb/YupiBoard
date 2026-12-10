@@ -13,7 +13,7 @@ export function MainNav() {
   return (
     <nav
       aria-label={t("shell.nav.label")}
-      className="ml-4 hidden items-center gap-4 min-[48rem]:flex desktop:ml-8 desktop:gap-6"
+      className="ml-3 hidden items-center gap-3 min-[48rem]:flex desktop:ml-6 desktop:gap-4 xl:gap-6"
     >
       {primary.map((item) => (
         <Link

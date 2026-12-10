@@ -1,8 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { formatShortDateTime } from "@/shared/lib/format/format-date";
 import { formatPrice, parseDecimal } from "@/shared/lib/format/format-number";
+import { keepOnOneLine } from "@/shared/lib/format/keep-on-one-line";
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { QuoteState } from "@/features/promotions/hooks/use-promotion-quote";
+import { MAX_PROMOTION_DAYS } from "@/features/promotions/lib/promotion-period";
 
 interface PromotionQuoteSummaryProps {
   quote: QuoteState;
@@ -19,7 +21,7 @@ export function PromotionQuoteSummary({ quote, eventStart }: PromotionQuoteSumma
   if (quote.status === "error") {
     return (
       <p role="alert" className="text-sm text-destructive">
-        {t(quote.messageKey)}
+        {t(quote.messageKey, { count: MAX_PROMOTION_DAYS })}
       </p>
     );
   }
@@ -39,9 +41,10 @@ export function PromotionQuoteSummary({ quote, eventStart }: PromotionQuoteSumma
         <div className="flex justify-between gap-3">
           <dt className="text-muted-foreground">{t("promotions.dialog.period")}</dt>
           <dd className="text-right font-medium">
+            {/* Narrow phones may wrap the range only at the dash, never inside a date. */}
             {t("promotions.dialog.periodRange", {
-              from: formatShortDateTime(from),
-              until: formatShortDateTime(until),
+              from: keepOnOneLine(formatShortDateTime(from)),
+              until: keepOnOneLine(formatShortDateTime(until)),
             })}
           </dd>
         </div>
