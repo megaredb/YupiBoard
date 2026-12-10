@@ -110,26 +110,34 @@ export function MaintenanceAdminSection() {
   const maintenance = useAdminMaintenanceNotices();
 
   return (
-    <Card size="lg">
-      <Card.Header>
-        <Card.Title size="lg">{t("moderation.maintenance.title")}</Card.Title>
-        <Card.Description>{t("moderation.maintenance.description")}</Card.Description>
-      </Card.Header>
-      <Card.Content className="space-y-6">
-        <MaintenanceNoticeForm
-          isCreating={maintenance.isCreating}
-          onCreate={maintenance.createNotice}
-        />
-        <NoticeList
-          notices={maintenance.notices}
-          isLoading={maintenance.isLoading}
-          isError={maintenance.isError}
-          isMutating={maintenance.isMutating}
-          onRetry={maintenance.retry}
-          onToggle={maintenance.toggleNotice}
-          onDelete={maintenance.deleteNotice}
-        />
-      </Card.Content>
-    </Card>
+    <div className="space-y-6 desktop:grid desktop:grid-cols-2 desktop:items-start desktop:gap-6 desktop:space-y-0">
+      <Card size="lg">
+        <Card.Header>
+          <Card.Title size="lg">{t("moderation.maintenance.formTitle")}</Card.Title>
+        </Card.Header>
+        <Card.Content>
+          <MaintenanceNoticeForm
+            isCreating={maintenance.isCreating}
+            onCreate={maintenance.createNotice}
+          />
+        </Card.Content>
+      </Card>
+      <Card size="lg">
+        <Card.Header>
+          <Card.Title size="lg">{t("moderation.maintenance.listTitle")}</Card.Title>
+        </Card.Header>
+        <Card.Content>
+          <NoticeList
+            notices={maintenance.notices}
+            isLoading={maintenance.isLoading}
+            isError={maintenance.isError}
+            isMutating={maintenance.isMutating}
+            onRetry={maintenance.retry}
+            onToggle={maintenance.toggleNotice}
+            onDelete={maintenance.deleteNotice}
+          />
+        </Card.Content>
+      </Card>
+    </div>
   );
 }

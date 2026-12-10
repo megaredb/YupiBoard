@@ -4,6 +4,11 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/shared/lib/cn";
 import { DropdownMenu } from "@/shared/ui/dropdown-menu";
 import type { NavItem } from "@/features/shell/lib/nav-items";
+import {
+  NAV_LINK_ACTIVE_CLASS,
+  NAV_LINK_BASE_CLASS,
+  NAV_LINK_INACTIVE_CLASS,
+} from "@/features/shell/lib/nav-link-classes";
 
 interface UserPagesMenuProps {
   items: readonly NavItem[];
@@ -18,17 +23,19 @@ export function UserPagesMenu({ items }: UserPagesMenuProps) {
     <DropdownMenu>
       <DropdownMenu.Trigger
         className={cn(
-          "flex h-11 cursor-pointer items-center gap-1 rounded-lg text-sm font-medium whitespace-nowrap transition-colors data-popup-open:text-foreground",
-          isActive ? "text-primary" : "text-muted-foreground hover:text-foreground",
+          NAV_LINK_BASE_CLASS,
+          "gap-1 pr-2.5",
+          isActive ? NAV_LINK_ACTIVE_CLASS : NAV_LINK_INACTIVE_CLASS,
         )}
       >
         {t("shell.nav.userPages")}
         <ChevronDown aria-hidden className="size-4" />
       </DropdownMenu.Trigger>
       <DropdownMenu.Content align="start">
-        {items.map((item) => (
-          <DropdownMenu.Item key={item.to} render={<Link to={item.to} />}>
-            {t(item.labelKey)}
+        {items.map(({ to, labelKey, icon: Icon }) => (
+          <DropdownMenu.Item key={to} render={<Link to={to} />}>
+            <Icon aria-hidden />
+            {t(labelKey)}
           </DropdownMenu.Item>
         ))}
       </DropdownMenu.Content>

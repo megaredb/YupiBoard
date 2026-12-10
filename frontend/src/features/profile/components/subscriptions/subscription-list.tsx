@@ -34,7 +34,7 @@ export function SubscriptionList({ state, isRefreshing }: SubscriptionListProps)
   }
   if (state.status === "pending") {
     return (
-      <div aria-busy className="space-y-3">
+      <div aria-busy className="grid gap-3 desktop:grid-cols-2">
         {Array.from({ length: SKELETON_COUNT }, (_, index) => (
           <Skeleton key={index} className="h-24 w-full rounded-xl" />
         ))}
@@ -57,7 +57,12 @@ export function SubscriptionList({ state, isRefreshing }: SubscriptionListProps)
   }
 
   return (
-    <ul className={cn("space-y-3 transition-opacity", isRefreshing && "opacity-60")}>
+    <ul
+      className={cn(
+        "grid gap-3 transition-opacity desktop:grid-cols-2",
+        isRefreshing && "opacity-60",
+      )}
+    >
       {state.items.map((organizer) => (
         <li key={organizer.id}>
           <SubscribedOrganizerCard organizer={organizer} />

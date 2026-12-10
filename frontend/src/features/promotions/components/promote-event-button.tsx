@@ -33,7 +33,7 @@ export function PromoteEventButton({
         onClick={handleOpen}
       >
         <Megaphone aria-hidden />
-        {event.is_promoted ? t("promotions.extendButton") : t("promotions.button")}
+        {t("promotions.button")}
       </Button>
       {isOpen && <PromoteEventDialog event={event} onClose={handleClose} />}
     </>

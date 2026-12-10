@@ -19,7 +19,7 @@ export function CreateEventPage() {
   return (
     <>
       <MobileTopBar onBack={goBack} title={t("events.create.title")} />
-      <PageContainer size="narrow" className="pb-12 max-desktop:pt-4">
+      <PageContainer className="pb-12 max-desktop:pt-4">
         <div className="max-desktop:hidden">
           <Breadcrumbs
             className="mb-4"

@@ -35,7 +35,7 @@ export function ProfileOverview({
   };
 
   return (
-    <>
+    <div className="space-y-6 desktop:grid desktop:grid-with-aside desktop:items-start desktop:gap-6 desktop:space-y-0">
       <MobileProfileShortcuts userId={user.id} onOpenAccountDetails={handleOpenDetailsSheet} />
       <ProfileDetails
         user={user}
@@ -53,6 +53,6 @@ export function ProfileOverview({
         onChangePassword={handleChangePasswordFromSheet}
       />
       <DeleteAccountSection hasPassword={user.has_password} />
-    </>
+    </div>
   );
 }
