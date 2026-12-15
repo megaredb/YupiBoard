@@ -27,6 +27,12 @@ interface ProfileEditFormProps {
   onChangePassword: () => void;
 }
 
+/** Desktop: names share a row, bio and actions span both columns, short fields pair up. */
+const FORM_GRID_CLASS =
+  "mt-2 space-y-5 desktop:grid desktop:grid-cols-2 desktop:gap-5 desktop:space-y-0";
+const NAME_ROW_CLASS =
+  "space-y-5 desktop:col-span-2 desktop:grid desktop:grid-cols-2 desktop:gap-5 desktop:space-y-0";
+
 const SERVER_FIELDS = ["first_name", "last_name", "bio", "city", "contact_info"] as const;
 
 function toDefaultValues(user: UserRead): ProfileFormValues {
@@ -37,6 +43,22 @@ function toDefaultValues(user: UserRead): ProfileFormValues {
     contact_info: user.contact_info ?? "",
     city: user.city ?? "",
   };
+}
+
+function EditFormHeader() {
+  const { t } = useTranslation();
+
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <h2 className="text-lg font-semibold text-foreground">{t("profile.editProfile")}</h2>
+      <span className="text-xs text-muted-foreground">
+        <span aria-hidden className="text-destructive">
+          {"*"}
+        </span>{" "}
+        {t("common.requiredFields").replace(/^\*\s*/, "")}
+      </span>
+    </div>
+  );
 }
 
 export function ProfileEditForm(props: ProfileEditFormProps) {
@@ -53,24 +75,17 @@ export function ProfileEditForm(props: ProfileEditFormProps) {
   return (
     <Card size="lg">
       <Card.Content>
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-lg font-semibold text-foreground">{t("profile.editProfile")}</h2>
-          <span className="text-xs text-muted-foreground">
-            <span aria-hidden className="text-destructive">
-              {"*"}
-            </span>{" "}
-            {t("common.requiredFields").replace(/^\*\s*/, "")}
-          </span>
-        </div>
+        <EditFormHeader />
         <FormProvider {...form}>
-          <form noValidate className="mt-2 space-y-5" onSubmit={submit}>
-            <PersonNameFields isPending={isPending} className="space-y-5" />
+          <form noValidate className={FORM_GRID_CLASS} onSubmit={submit}>
+            <PersonNameFields isPending={isPending} className={NAME_ROW_CLASS} />
             <FormField
               label={t("profile.fields.bio")}
               optionalText={t("common.optional")}
               hint={t("profile.bioHint")}
               error={fieldError(errors.bio?.message)}
               counter={`${bioLength}/${BIO_MAX_LENGTH}`}
+              className="desktop:col-span-2"
             >
               {(fieldControl) => (
                 <Textarea
@@ -98,11 +113,13 @@ export function ProfileEditForm(props: ProfileEditFormProps) {
               hint={t("profile.emailLinkedNote")}
             />
             <ProfileCityField isPending={isPending} />
-            <ProfileEditActions
-              isPending={isPending}
-              onCancel={props.onCancel}
-              onChangePassword={props.onChangePassword}
-            />
+            <div className="desktop:col-span-2">
+              <ProfileEditActions
+                isPending={isPending}
+                onCancel={props.onCancel}
+                onChangePassword={props.onChangePassword}
+              />
+            </div>
           </form>
         </FormProvider>
       </Card.Content>

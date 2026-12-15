@@ -15,7 +15,7 @@ export function TermsPage() {
   };
 
   return (
-    <PageContainer className="max-w-3xl space-y-6">
+    <PageContainer size="text" className="space-y-6">
       <div>
         <Button variant="ghost" size="sm" onClick={handleBack} className="-ml-2">
           <ArrowLeft aria-hidden />

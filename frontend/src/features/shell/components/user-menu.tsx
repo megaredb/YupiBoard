@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { BellRing, Flag, Globe, LogOut, ShieldCheck, User as UserIcon, Wrench } from "lucide-react";
+import { BellRing, Globe, LogOut, User as UserIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { UserRead } from "@/shared/api/generated/model";
 import { DropdownMenu } from "@/shared/ui/dropdown-menu";
@@ -39,22 +39,6 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
           <BellRing aria-hidden />
           {t("shell.userMenu.subscriptions")}
         </DropdownMenu.Item>
-        {user.is_superuser && (
-          <>
-            <DropdownMenu.Item render={<Link to="/moderation" search={{ page: 1 }} />}>
-              <ShieldCheck aria-hidden />
-              {t("shell.userMenu.moderation")}
-            </DropdownMenu.Item>
-            <DropdownMenu.Item render={<Link to="/reports" />}>
-              <Flag aria-hidden />
-              {t("shell.userMenu.reports")}
-            </DropdownMenu.Item>
-            <DropdownMenu.Item render={<Link to="/admin-tools" />}>
-              <Wrench aria-hidden />
-              {t("shell.userMenu.adminTools")}
-            </DropdownMenu.Item>
-          </>
-        )}
         <DropdownMenu.Separator />
         <DropdownMenu.Item variant="destructive" onClick={onLogout}>
           <LogOut aria-hidden />

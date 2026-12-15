@@ -12,7 +12,7 @@ export function FormSection({ title, description, headerNote, children }: FormSe
   return (
     <Card size="lg">
       <Card.Header>
-        <div className="flex items-baseline justify-between gap-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <Card.Title size="xl">{title}</Card.Title>
           {headerNote && (
             <span className="shrink-0 text-xs text-muted-foreground">

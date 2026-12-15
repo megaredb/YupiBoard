@@ -25,7 +25,7 @@ export function NotificationsPage() {
   const handleCloseDetails = () => setSelected(null);
 
   return (
-    <PageContainer className="max-w-4xl">
+    <PageContainer>
       <div className="space-y-6 desktop:py-8">
         <NotificationsHeader unreadCount={page.unreadCount} onMarkAllRead={markAllAsRead} />
         <NotificationTabs

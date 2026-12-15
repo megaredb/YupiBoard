@@ -1,6 +1,5 @@
 {
-  "button": "Promote event",
-  "extendButton": "Extend promotion",
+  "button": "Promote",
   "dialog": {
     "title": "Promote your event",
     "description": "Promoted events appear at the top of the catalog with a badge for the chosen number of days.",

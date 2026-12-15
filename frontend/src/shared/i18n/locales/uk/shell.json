@@ -15,18 +15,16 @@
     "favorites": "Обране",
     "moderation": "Модерація",
     "reports": "Скарги",
-    "adminTools": "Інструменти",
+    "maintenance": "Технічні роботи",
+    "auditLog": "Журнал аудиту",
     "userPages": "Мої сторінки"
   },
   "userMenu": {
     "open": "Відкрити меню користувача",
     "myProfile": "Мій профіль",
-    "moderation": "Модерація",
-    "reports": "Скарги",
     "publicProfile": "Публічний профіль",
     "subscriptions": "Підписки",
-    "logout": "Вийти",
-    "adminTools": "Інструменти адміністратора"
+    "logout": "Вийти"
   },
   "error": {
     "title": "Щось пішло не так",

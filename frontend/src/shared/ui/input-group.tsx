@@ -50,7 +50,7 @@ function InputGroupInput({ className, ...props }: ComponentProps<typeof Input>) 
     <Input
       data-slot="input-group-control"
       className={cn(
-        "h-full flex-1 rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0 disabled:bg-transparent aria-invalid:ring-0 dark:bg-transparent dark:disabled:bg-transparent",
+        "h-full min-w-0 flex-1 rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0 disabled:bg-transparent aria-invalid:ring-0 dark:bg-transparent dark:disabled:bg-transparent",
         "group-has-[[data-align=inline-end]]/input-group:pr-1 group-has-[[data-align=inline-start]]/input-group:pl-2",
         className,
       )}

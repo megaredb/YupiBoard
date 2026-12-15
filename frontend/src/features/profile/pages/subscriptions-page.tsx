@@ -21,7 +21,7 @@ export function SubscriptionsPage() {
     void navigate({ to: "/subscriptions", search: { page: next } });
 
   return (
-    <PageContainer size="narrow">
+    <PageContainer>
       <PageHeader
         title={t("profile.subscriptions.title")}
         description={t("profile.subscriptions.description")}

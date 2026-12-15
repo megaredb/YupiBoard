@@ -104,6 +104,7 @@ export function EventDetailsPage() {
     <>
       <MobileTopBar onBack={goBack} actions={renderActions("bar")} />
       <PageContainer
+        size="wide"
         className={cn(
           "max-desktop:p-0 max-desktop:pb-6 desktop:pb-12",
           isDisqualified && "pointer-events-none blur-md select-none",

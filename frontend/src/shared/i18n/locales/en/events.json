@@ -60,8 +60,8 @@
     "clear": "Clear filters",
     "clearAll": "Clear all",
     "show": "Show results",
-    "showResults_one": "Show {{count}} result",
-    "showResults_other": "Show {{count}} results",
+    "showResults_one": "Show {{count}} event",
+    "showResults_other": "Show {{count}} events",
     "date": "Date",
     "dateFrom": "From",
     "dateTo": "To",
@@ -174,10 +174,10 @@
     },
     "fields": {
       "title": "Event title",
-      "titlePlaceholder": "e.g., Catan & expansions night",
+      "titlePlaceholder": "e.g., Catan night",
       "titleHint": "{{min}}–{{max}} characters",
       "gameTitle": "Game name",
-      "gameTitlePlaceholder": "e.g., Catan, Dune: Imperium, Wingspan…",
+      "gameTitlePlaceholder": "e.g., Catan, Wingspan…",
       "description": "Description",
       "descriptionPlaceholder": "What games will you play, experience level, house rules, what to bring…",
       "date": "Date",
@@ -331,7 +331,7 @@
     "cancelled": "Cancelled"
   },
   "report": {
-    "button": "Report this event",
+    "button": "Report",
     "submitted": "Your report has been submitted for moderation review.",
     "alreadyReported": "You have already reported this event.",
     "notEligible": "You are not eligible to report this event.",
@@ -341,7 +341,7 @@
       "description": "Tell us what's wrong with \"{{title}}\". Our moderation team will review your report anonymously.",
       "reasonsLabel": "Reason (required)",
       "otherPlaceholder": "Add any extra details that might help us review this…",
-      "confirm": "Report Event"
+      "confirm": "Report"
     },
     "reasons": {
       "inappropriateContent": "Inappropriate content",

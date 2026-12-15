@@ -76,16 +76,16 @@
       "other": "Other"
     },
     "otherPlaceholder": "Specify the reason…",
-    "confirm": "Reject event"
+    "confirm": "Reject"
   },
   "reports": {
     "pageTitle": "User Reports",
     "subtitle": "Review user reports and track organizer violations.",
     "unknownUser": "Unknown user",
     "reportedBy": "Reporter: {{name}}",
-    "viewEventPage": "View event page",
+    "viewEventPage": "View event",
     "strikesBadge": "{{count}} of 3 in 90 days",
-    "confirmViolation": "Confirm Violation",
+    "confirmViolation": "Confirm",
     "reject": "Reject",
     "reviewed": "Reviewed",
     "reviewedOn": "Reviewed {{date}}",
@@ -99,17 +99,17 @@
       "label": "Report status",
       "pending": "Pending",
       "pendingCount": "Pending ({{count}})",
-      "violationConfirmed": "Violation Confirmed",
+      "violationConfirmed": "Confirmed",
       "rejected": "Rejected"
     },
     "status": {
       "pending": "Pending",
-      "violationConfirmed": "Violation Confirmed",
+      "violationConfirmed": "Confirmed",
       "rejected": "Rejected"
     },
     "columns": {
       "reporter": "Reporter",
-      "organizer": "Reported Organizer",
+      "organizer": "Organizer",
       "strikes": "Strikes (90d)",
       "reason": "Reason",
       "date": "Date",
@@ -126,15 +126,10 @@
     },
     "search": {
       "label": "Search reports",
-      "placeholder": "Search reporter, organizer or reason…",
+      "placeholder": "Search reports…",
       "submit": "Search"
     },
     "summary": "Showing {{from}}–{{to}} of {{total}} reports"
-  },
-  "adminTools": {
-    "pageTitle": "Admin tools",
-    "title": "Admin tools",
-    "description": "Manage scheduled maintenance notices and review administrative audit logs."
   },
   "banDialog": {
     "trigger": "Ban user (30d)",
@@ -175,6 +170,8 @@
   "maintenance": {
     "title": "Maintenance notices",
     "description": "Schedule a public banner to inform users about upcoming maintenance windows.",
+    "formTitle": "New notice",
+    "listTitle": "Notices",
     "titleLabel": "Title",
     "messageLabel": "Message",
     "startsAtLabel": "Starts at",

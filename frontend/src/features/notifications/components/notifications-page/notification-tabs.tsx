@@ -35,7 +35,7 @@ export function NotificationTabs({ value, totalByTab, onChange }: NotificationTa
         <ToggleGroup.Item
           key={tab}
           value={tab}
-          className="h-8 min-w-fit flex-1 rounded-lg border-transparent bg-transparent px-3 text-sm text-muted-foreground hover:bg-transparent data-pressed:border-transparent data-pressed:bg-primary data-pressed:text-primary-foreground"
+          className="h-8 min-w-fit flex-1 rounded-lg border-transparent bg-transparent px-2 text-xs text-muted-foreground hover:bg-transparent data-pressed:border-transparent data-pressed:bg-primary data-pressed:text-primary-foreground desktop:px-3 desktop:text-sm"
         >
           {t(NOTIFICATION_TAB_LABEL_KEYS[tab])}
           {totalByTab && ` (${totalByTab[tab]})`}

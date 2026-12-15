@@ -67,6 +67,7 @@ export function MobileBookingBar({
   completeEvent,
 }: MobileBookingBarProps) {
   const { t } = useTranslation();
+  const isHosting = action.state === "hosting";
   const seatsLabel =
     event.available_seats > 0 ? t("events.booking.seatsAvailableShort") : t("events.booking.full");
   const showsStateLabel =
@@ -85,12 +86,15 @@ export function MobileBookingBar({
     >
       <div className="px-4 pt-3 pb-safe">
         <div className="flex items-center justify-between gap-3 pb-3">
-          <div className="min-w-0">
-            <PriceLabel price={getEventPrice(event)} className="text-xl" />
-            <p className="truncate text-xs text-muted-foreground">
-              {showsStateLabel ? t(BOOKING_STATE_LABEL_KEYS[action.state]) : seatsLabel}
-            </p>
-          </div>
+          {/* The host already knows the price; their actions need the full bar width. */}
+          {!isHosting && (
+            <div className="min-w-0">
+              <PriceLabel price={getEventPrice(event)} className="text-xl" />
+              <p className="truncate text-xs text-muted-foreground">
+                {showsStateLabel ? t(BOOKING_STATE_LABEL_KEYS[action.state]) : seatsLabel}
+              </p>
+            </div>
+          )}
           <MobileCallToAction
             event={event}
             action={action}

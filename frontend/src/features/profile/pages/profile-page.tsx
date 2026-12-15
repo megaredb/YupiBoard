@@ -47,7 +47,7 @@ export function ProfilePage() {
       ) : (
         <ProfileBanner imageUrl={user.banner_url} />
       )}
-      <div className="mx-auto -mt-20 max-w-3xl space-y-6 px-4 sm:px-6">
+      <div className="mx-auto -mt-20 max-w-3xl space-y-6 px-4 sm:px-6 desktop:max-w-6xl desktop:px-10">
         <ProfileSummaryCard
           user={user}
           name={getDisplayName(user)}

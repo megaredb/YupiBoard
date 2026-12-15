@@ -19,10 +19,20 @@
   --filters-width: 17.5rem;
   --aside-width: 21.25rem;
   --card-min-width: 15rem;
+  /* Widest page column, reached on Full HD and larger windows. */
+  --page-wide-width: 96rem;
   /* Phone action bar of immersive pages (e.g. booking on the event page). */
   --action-bar-height: 4.5rem;
   /* Space taken by a fixed bottom bar; fixed and scrolling content stays clear of it. */
   --bottom-bar-inset: 0px;
+}
+
+/* Large monitors: the side columns get room to breathe next to the wider content. */
+@media (width >= 96rem) {
+  :root {
+    --filters-width: 19rem;
+    --aside-width: 24rem;
+  }
 }
 
 /* Set by shared/platform/keyboard.ts while the Android on-screen keyboard is shown. */

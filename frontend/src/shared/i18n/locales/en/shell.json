@@ -15,18 +15,16 @@
     "favorites": "Favorites",
     "moderation": "Moderation",
     "reports": "Reports",
-    "adminTools": "Admin tools",
+    "maintenance": "Maintenance",
+    "auditLog": "Audit log",
     "userPages": "User pages"
   },
   "userMenu": {
     "open": "Open user menu",
     "myProfile": "My profile",
-    "moderation": "Moderation",
-    "reports": "Reports",
     "publicProfile": "Public profile",
     "subscriptions": "Subscriptions",
-    "logout": "Log out",
-    "adminTools": "Admin tools"
+    "logout": "Log out"
   },
   "error": {
     "title": "Something went wrong",

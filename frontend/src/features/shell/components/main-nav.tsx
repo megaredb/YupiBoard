@@ -1,10 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { cn } from "@/shared/lib/cn";
 import { UserPagesMenu } from "@/features/shell/components/user-pages-menu";
 import { useNavGroups } from "@/features/shell/hooks/use-nav-items";
+import {
+  NAV_LINK_ACTIVE_CLASS,
+  NAV_LINK_BASE_CLASS,
+  NAV_LINK_INACTIVE_CLASS,
+} from "@/features/shell/lib/nav-link-classes";
 
-const ACTIVE_LINK = { className: "text-primary" };
-const INACTIVE_LINK = { className: "text-muted-foreground hover:text-foreground" };
+const ACTIVE_LINK = { className: NAV_LINK_ACTIVE_CLASS };
+const INACTIVE_LINK = { className: NAV_LINK_INACTIVE_CLASS };
 
 export function MainNav() {
   const { t } = useTranslation();
@@ -13,17 +19,20 @@ export function MainNav() {
   return (
     <nav
       aria-label={t("shell.nav.label")}
-      className="ml-3 hidden items-center gap-3 min-[48rem]:flex desktop:ml-6 desktop:gap-4 xl:gap-6"
+      className="ml-2 hidden items-center gap-0.5 min-[48rem]:flex desktop:ml-4 desktop:gap-1"
     >
-      {primary.map((item) => (
+      {primary.map(({ to, labelKey, icon: Icon, isAdminOnly }) => (
         <Link
-          key={item.to}
-          to={item.to}
+          key={to}
+          to={to}
           activeProps={ACTIVE_LINK}
           inactiveProps={INACTIVE_LINK}
-          className="flex h-11 items-center text-sm font-medium whitespace-nowrap transition-colors"
+          // Admin pages need the full row; narrower headers reach them through icon links.
+          className={cn(NAV_LINK_BASE_CLASS, isAdminOnly && "max-xl:hidden")}
         >
-          {t(item.labelKey)}
+          {/* Icons only where the row has room for them next to the labels. */}
+          <Icon aria-hidden className="max-xl:hidden" />
+          {t(labelKey)}
         </Link>
       ))}
       {grouped.length > 0 && <UserPagesMenu items={grouped} />}
