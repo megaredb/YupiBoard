@@ -94,7 +94,7 @@ export function DeleteAccountSection({ hasPassword }: DeleteAccountSectionProps)
         <Card.Title size="lg">{t("profile.deleteAccount.title")}</Card.Title>
         <Card.Description>{t("profile.deleteAccount.description")}</Card.Description>
       </Card.Header>
-      <Card.Content>
+      <Card.Content className="flex justify-center">
         <Button
           type="button"
           variant="destructive"

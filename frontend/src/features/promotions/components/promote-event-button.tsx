@@ -27,7 +27,7 @@ export function PromoteEventButton({
   return (
     <>
       <Button
-        variant="secondary"
+        variant="default"
         size={isCompact ? "lg" : "xl"}
         className={cn("text-sm shadow-sm", className)}
         onClick={handleOpen}

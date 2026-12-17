@@ -17,7 +17,9 @@ const ADMIN_ICON_LINKS = [
 ] as const;
 
 const ACTIVE_ICON_LINK = { className: "bg-primary/15 text-primary" };
-const INACTIVE_ICON_LINK = { className: "text-foreground hover:bg-muted" };
+const INACTIVE_ICON_LINK = {
+  className: "text-muted-foreground hover:bg-muted hover:text-foreground",
+};
 
 /**
  * Right side of the header. Signed-in users reach these actions from the Profile tab on phones,

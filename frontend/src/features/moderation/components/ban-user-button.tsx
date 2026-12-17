@@ -13,6 +13,7 @@ const BAN_REASON_MAX = 1000;
 
 interface BanUserButtonProps {
   userId: string;
+  isBanned?: boolean;
 }
 
 interface BanUserDialogProps {
@@ -76,7 +77,7 @@ function BanUserDialog({
 }
 
 /** Shown on public user profiles exclusively to administrators (SRS 3.2.24). */
-export function BanUserButton({ userId }: BanUserButtonProps) {
+export function BanUserButton({ userId, isBanned = false }: BanUserButtonProps) {
   const { t } = useTranslation();
   const currentUser = useCurrentUser();
   const [isOpen, setOpen] = useState(false);
@@ -87,6 +88,15 @@ export function BanUserButton({ userId }: BanUserButtonProps) {
   });
 
   if (!currentUser?.is_superuser || currentUser.id === userId) return null;
+
+  if (isBanned) {
+    return (
+      <Button type="button" variant="destructive" size="sm" disabled>
+        <Ban className="size-4" aria-hidden />
+        {t("moderation.banDialog.alreadyBanned")}
+      </Button>
+    );
+  }
 
   const handleOpen = () => {
     setReason("");

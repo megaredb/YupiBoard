@@ -7,6 +7,7 @@ import { DisqualificationModal } from "@/features/events/components/event-detail
 import { EventAbout } from "@/features/events/components/event-details/event-about";
 import { EventActionButtons } from "@/features/events/components/event-details/event-action-buttons";
 import { EventDetailsAside } from "@/features/events/components/event-details/event-details-aside";
+import { EventLocationMap } from "@/features/events/components/event-details/event-location-map";
 import { EventParticipantsSection } from "@/features/events/components/event-details/event-participants-section";
 import { EventRejectionNotice } from "@/features/events/components/event-details/event-rejection-notice";
 import { EventSummary } from "@/features/events/components/event-details/event-summary";
@@ -61,6 +62,7 @@ function EventDetailsSections({
   return (
     <div className="space-y-6 max-desktop:px-4">
       {isHost && <EventRejectionNotice event={event} />}
+      <EventLocationMap event={event} />
       <EventAbout description={event.description} />
       {participantsViewer && <EventParticipantsSection event={event} viewer={participantsViewer} />}
       {!isHost && <OrganizerCard organizer={organizer} />}

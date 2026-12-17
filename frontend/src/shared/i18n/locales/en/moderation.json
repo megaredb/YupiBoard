@@ -133,6 +133,7 @@
   },
   "banDialog": {
     "trigger": "Ban user (30d)",
+    "alreadyBanned": "Banned",
     "title": "Ban user for 30 days?",
     "description": "The user's active sessions, upcoming bookings, and unstarted events will be cancelled immediately.",
     "reasonLabel": "Reason",

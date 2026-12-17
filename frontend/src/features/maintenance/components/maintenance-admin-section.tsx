@@ -110,7 +110,7 @@ export function MaintenanceAdminSection() {
   const maintenance = useAdminMaintenanceNotices();
 
   return (
-    <div className="space-y-6 desktop:grid desktop:grid-cols-2 desktop:items-start desktop:gap-6 desktop:space-y-0">
+    <div className="space-y-6">
       <Card size="lg">
         <Card.Header>
           <Card.Title size="lg">{t("moderation.maintenance.formTitle")}</Card.Title>

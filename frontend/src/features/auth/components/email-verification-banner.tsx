@@ -13,10 +13,10 @@ export function EmailVerificationBanner() {
   if (!user || user.is_verified) return null;
 
   return (
-    <div className="border-b border-warning/30 bg-warning/10 px-4 py-2.5 text-sm text-foreground">
+    <div className="border-b border-primary/25 bg-primary/10 px-4 py-2.5 text-sm text-foreground">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2">
-          <MailWarning className="size-4 shrink-0 text-warning" aria-hidden />
+          <MailWarning className="size-4 shrink-0 text-primary" aria-hidden />
           <span>{t("auth.verifyEmail.bannerText")}</span>
         </span>
         <Button type="button" variant="outline" size="sm" isLoading={isPending} onClick={resend}>

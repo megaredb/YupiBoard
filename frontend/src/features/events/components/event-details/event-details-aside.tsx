@@ -9,7 +9,7 @@ import type { BookingAction } from "@/features/events/hooks/use-booking-action";
 import type { CancelEventAction } from "@/features/events/hooks/use-cancel-event";
 import type { CompleteEventAction } from "@/features/events/hooks/use-complete-event";
 import { ModerationPanel } from "@/features/moderation";
-import { PromoteEventButton } from "@/features/promotions";
+import { PromoteEventCard } from "@/features/promotions";
 
 interface EventDetailsAsideProps {
   event: EventRead;
@@ -38,12 +38,12 @@ export function EventDetailsAside({
   }
 
   return (
-    <aside className="hidden desktop:sticky desktop:top-20 desktop:block">
+    <aside className="hidden space-y-4 desktop:sticky desktop:top-20 desktop:block">
+      {isHost && <PromoteEventCard event={event} />}
       <BookingPanel event={event} isHost={isHost}>
         {isHost ? (
           <div className="space-y-3">
             <PlayersLink eventId={event.id} className="w-full" />
-            <PromoteEventButton event={event} className="w-full" />
             {cancelEvent.canCancel && (
               <CancelEventButton
                 action={cancelEvent}
@@ -59,12 +59,7 @@ export function EventDetailsAside({
           <BookingActions event={event} action={booking} />
         )}
       </BookingPanel>
-      <ReportEventButton
-        event={event}
-        isHost={isHost}
-        isModerating={isModerating}
-        className="mt-4"
-      />
+      <ReportEventButton event={event} isHost={isHost} isModerating={isModerating} />
     </aside>
   );
 }

@@ -1,4 +1,4 @@
-import { Check, ChevronRight, CircleCheck } from "lucide-react";
+import { Check, CheckCheck, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { NotificationRead } from "@/shared/api/generated/model";
 import { cn } from "@/shared/lib/cn";
@@ -33,7 +33,7 @@ export function NotificationPageRow({ notification, onSelect }: NotificationPage
             isUnread ? "bg-muted text-primary" : "bg-foreground/5 text-muted-foreground",
           )}
         >
-          {isUnread ? <CircleCheck className="size-5" /> : <Check className="size-5" />}
+          {isUnread ? <CheckCheck className="size-5" /> : <Check className="size-5" />}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span

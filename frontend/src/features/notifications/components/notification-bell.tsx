@@ -51,7 +51,7 @@ export function NotificationBell() {
       <Popover open={isOpen} onOpenChange={setOpen}>
         <Popover.Trigger
           aria-label={t("notifications.open")}
-          className="inline-flex size-9 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-muted"
+          className="inline-flex size-9 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <Bell aria-hidden className="size-5" />
           {unread > 0 && (
