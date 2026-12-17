@@ -8,7 +8,6 @@ interface AuthCardProps {
   /** Shorter heading for phones; falls back to `title`. */
   mobileTitle?: string;
   mobileSubtitle?: string;
-  tabs?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
 }
@@ -18,7 +17,6 @@ export function AuthCard({
   subtitle,
   mobileTitle = title,
   mobileSubtitle = subtitle,
-  tabs,
   footer,
   children,
 }: AuthCardProps) {
@@ -37,7 +35,6 @@ export function AuthCard({
               <span className="sm:hidden">{mobileSubtitle}</span>
             </Card.Description>
           </div>
-          {tabs}
         </Card.Header>
         <Card.Content className="space-y-5">{children}</Card.Content>
         {footer && (

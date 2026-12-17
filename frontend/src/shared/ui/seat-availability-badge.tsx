@@ -10,7 +10,7 @@ const seatAvailabilityVariants = cva(
       availability: {
         available: "bg-muted text-primary dark:bg-secondary-foreground",
         low: "bg-secondary-soft text-warning dark:bg-secondary dark:text-secondary-foreground",
-        full: "bg-secondary-foreground text-secondary",
+        full: "bg-secondary text-secondary-foreground dark:bg-secondary-foreground dark:text-secondary",
       },
     },
     defaultVariants: {

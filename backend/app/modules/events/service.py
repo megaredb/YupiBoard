@@ -27,6 +27,7 @@ from app.modules.events.schemas import (
     EventRead,
     EventUpdate,
 )
+from app.modules.events.visibility import can_view_event
 from app.modules.moderation.auto_check import run_event_auto_moderation
 from app.modules.moderation.models import AuditActionType
 from app.modules.notifications.enums import NotificationType, PushVariant
@@ -229,17 +230,11 @@ class EventService:
         self, event_id: uuid.UUID, current_user: User | None = None
     ) -> EventRead:
         event = await self.event_repo.get_by_id_with_organizer(event_id)
-        if event is None or event.is_deleted:
+        if event is None or not can_view_event(event, current_user):
             raise NotFoundException("Event not found")
         is_privileged = current_user is not None and (
             current_user.id == event.organizer_id or current_user.is_superuser
         )
-        if (
-            event.status
-            in (EventStatus.ON_MODERATION, EventStatus.REJECTED, EventStatus.CANCELLED)
-            and not is_privileged
-        ):
-            raise NotFoundException("Event not found")
         is_favorite = False
         user_booking_status = None
         user_booking_rejection_reason = None

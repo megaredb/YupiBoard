@@ -18,7 +18,7 @@ async def add_favorite(
     current_user: Annotated[User, Depends(get_current_user)],
     service: Annotated[FavoriteService, Depends(get_favorite_service)],
 ) -> None:
-    await service.add(current_user.id, event_id)
+    await service.add(current_user, event_id)
 
 
 @router.delete("/events/{event_id}/favorite", status_code=status.HTTP_204_NO_CONTENT)
@@ -39,4 +39,4 @@ async def list_favorites(
     sort_by: Annotated[Literal["date", "name"], Query()] = "date",
     sort_order: Annotated[Literal["asc", "desc"], Query()] = "desc",
 ) -> FavoritePage:
-    return await service.list(current_user.id, page, limit, sort_by, sort_order)
+    return await service.list(current_user, page, limit, sort_by, sort_order)

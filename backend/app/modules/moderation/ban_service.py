@@ -206,11 +206,17 @@ class BanManagementService:
             raise NotFoundException("User not found")
         if user.is_superuser:
             raise ForbiddenException("Administrators cannot be banned")
+        now = datetime.now(UTC)
+        # An expired ban the scheduler has not lifted yet does not block a new one.
+        if user.status == UserStatus.BANNED and (
+            user.banned_until is None or user.banned_until > now
+        ):
+            raise ConflictException("User is already banned")
         return await self._issue_ban(
             user=user,
             admin_id=admin.id,
             reason=reason,
-            now=datetime.now(UTC),
+            now=now,
         )
 
     async def _issue_ban(

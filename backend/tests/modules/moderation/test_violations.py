@@ -316,6 +316,19 @@ async def test_manual_ban_is_30_days_revokes_sessions_and_cannot_ban_admin(
     await db_session.refresh(refresh_token)
     assert refresh_token.revoked is True
 
+    repeated = await async_client.post(
+        f"/api/v1/moderation/users/{target.id}/bans",
+        headers=headers,
+        json={"reason": "Second ban"},
+    )
+    assert repeated.status_code == 409
+
+    profile_url = f"/api/v1/users/{target.id}"
+    seen_by_admin = await async_client.get(profile_url, headers=headers)
+    assert seen_by_admin.json()["is_banned"] is True
+    seen_by_guest = await async_client.get(profile_url)
+    assert seen_by_guest.json()["is_banned"] is False
+
     prohibited = await async_client.post(
         f"/api/v1/moderation/users/{admin_target.id}/bans",
         headers=headers,

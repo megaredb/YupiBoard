@@ -2,12 +2,14 @@ import uuid
 from collections.abc import Sequence
 from typing import Literal
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
-from app.modules.events.models import Event, EventStatus
+from app.modules.events.models import Event
+from app.modules.events.visibility import PRIVATE_EVENT_STATUSES
 from app.modules.favorites.models import Favorite
+from app.modules.users.models import User
 
 
 class FavoriteRepository:
@@ -38,19 +40,23 @@ class FavoriteRepository:
 
     async def list_events(
         self,
-        user_id: uuid.UUID,
+        user: User,
         page: int,
         limit: int,
         sort_by: Literal["date", "name"] = "date",
         sort_order: Literal["asc", "desc"] = "desc",
     ) -> tuple[Sequence[Event], int, int]:
         filters = [
-            Favorite.user_id == user_id,
+            Favorite.user_id == user.id,
             Event.is_deleted.is_(False),
-            Event.status.in_(
-                (EventStatus.PUBLISHED, EventStatus.ONGOING, EventStatus.COMPLETED)
-            ),
         ]
+        if not user.is_superuser:
+            filters.append(
+                or_(
+                    Event.status.not_in(PRIVATE_EVENT_STATUSES),
+                    Event.organizer_id == user.id,
+                )
+            )
         total = int(
             await self.session.scalar(
                 select(func.count()).select_from(Favorite).join(Event).where(*filters)
