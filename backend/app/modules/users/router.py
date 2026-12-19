@@ -26,6 +26,7 @@ from app.modules.moderation.violation_service import UserViolationService
 from app.modules.subscriptions.dependencies import get_subscription_repository
 from app.modules.subscriptions.repository import SubscriptionRepository
 from app.modules.users.dependencies import get_user_service
+from app.modules.users.enums import UserStatus
 from app.modules.users.models import User
 from app.modules.users.schemas import (
     AcceptTermsRequest,
@@ -233,10 +234,16 @@ async def get_user(
         if current_user is not None and current_user.id != user.id
         else False
     )
+    is_banned = (
+        user.status == UserStatus.BANNED
+        if current_user is not None and current_user.is_superuser
+        else False
+    )
     return UserPublicRead.model_validate(user).model_copy(
         update={
             "followers_count": followers_count,
             "is_following": is_following,
+            "is_banned": is_banned,
         }
     )
 

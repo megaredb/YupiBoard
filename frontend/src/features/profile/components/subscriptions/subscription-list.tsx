@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { BellRing } from "lucide-react";
+import { ArrowUpRight, BellRing } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { SubscribedOrganizerRead } from "@/shared/api/generated/model";
 import { cn } from "@/shared/lib/cn";
@@ -48,8 +48,9 @@ export function SubscriptionList({ state, isRefreshing }: SubscriptionListProps)
         title={t("profile.subscriptions.emptyTitle")}
         description={t("profile.subscriptions.emptyDescription")}
         action={
-          <Link to="/events" className={buttonVariants({ variant: "outline" })}>
+          <Link to="/events" className={buttonVariants({ variant: "default" })}>
             {t("profile.subscriptions.browseEvents")}
+            <ArrowUpRight aria-hidden className="size-4" />
           </Link>
         }
       />

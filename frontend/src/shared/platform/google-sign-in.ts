@@ -20,7 +20,7 @@ interface GoogleButtonOptions {
   type: "standard";
   theme: "outline" | "filled_black";
   size: "large";
-  shape: "rectangular";
+  shape: "pill";
   text: GoogleButtonText;
   width: number;
   locale: string;
@@ -101,7 +101,7 @@ export function renderGoogleButton(container: HTMLElement, config: GoogleButtonC
         type: "standard",
         theme: config.isDark ? "filled_black" : "outline",
         size: "large",
-        shape: "rectangular",
+        shape: "pill",
         text: config.text,
         width,
         locale: config.locale,

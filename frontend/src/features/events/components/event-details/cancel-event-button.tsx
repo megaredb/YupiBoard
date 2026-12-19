@@ -30,9 +30,10 @@ export function CancelEventButton({
         size={isCompact ? "lg" : "xl"}
         className={cn("text-sm shadow-sm", className)}
         isLoading={action.isPending}
+        aria-label={t("events.cancelEvent.button")}
         onClick={handleOpen}
       >
-        {t("events.cancelEvent.button")}
+        {isCompact ? t("events.cancelEvent.buttonShort") : t("events.cancelEvent.button")}
       </Button>
       {isConfirming && (
         <ConfirmDialog

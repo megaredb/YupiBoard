@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Calendar, MapPin, Users } from "lucide-react";
+import { ArrowUpRight, Calendar, MapPin, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { EventRead } from "@/shared/api/generated/model";
 import { formatLongDate, formatTime, formatTimeZoneName } from "@/shared/lib/format/format-date";
@@ -39,7 +39,15 @@ export function EventFacts({ event }: { event: EventRead }) {
         <Fact
           icon={<MapPin aria-hidden />}
           title={event.location_name || cityLabel}
-          detail={<EventMapLink event={event} />}
+          detail={
+            <EventMapLink
+              event={event}
+              className="inline-flex items-center gap-1 text-primary hover:underline"
+            >
+              {[event.address, cityLabel].filter(Boolean).join(", ")}
+              <ArrowUpRight aria-hidden className="size-3.5 shrink-0" />
+            </EventMapLink>
+          }
         />
       </div>
 

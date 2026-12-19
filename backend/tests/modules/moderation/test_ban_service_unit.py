@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from app.core.exceptions import ForbiddenException
+from app.core.exceptions import ConflictException, ForbiddenException
 from app.modules.bookings.repository import BookingRepository
 from app.modules.events.repository import EventRepository
 from app.modules.moderation.ban_service import BanManagementService
@@ -37,13 +37,15 @@ def _service(
 
 
 @pytest.mark.asyncio
-async def test_manual_ban_updates_account_revokes_tokens_and_closes_old_ban() -> None:
+async def test_manual_ban_updates_account_revokes_tokens_and_closes_expired_ban() -> (
+    None
+):
     now = datetime.now(UTC)
     user = User(
         id=uuid.uuid7(),
         email="target@example.com",
         status=UserStatus.BANNED,
-        banned_until=now + timedelta(days=2),
+        banned_until=now - timedelta(minutes=1),
         session_version=4,
         is_deleted=False,
     )
@@ -52,8 +54,8 @@ async def test_manual_ban_updates_account_revokes_tokens_and_closes_old_ban() ->
         user_id=user.id,
         admin_id=None,
         reason="Previous ban",
-        issued_at=now - timedelta(days=28),
-        expires_at=now + timedelta(days=2),
+        issued_at=now - timedelta(days=30, minutes=1),
+        expires_at=now - timedelta(minutes=1),
         is_active=True,
     )
     user_repo = Mock()
@@ -104,6 +106,28 @@ async def test_manual_ban_updates_account_revokes_tokens_and_closes_old_ban() ->
     assert user.session_version == 5
     refresh_token_repo.revoke_all_for_user.assert_awaited_once_with(user.id)
     assert audit_repo.create_log.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_already_banned_user_cannot_be_banned_again() -> None:
+    user = User(
+        id=uuid.uuid7(),
+        email="target@example.com",
+        status=UserStatus.BANNED,
+        banned_until=datetime.now(UTC) + timedelta(days=2),
+        is_deleted=False,
+    )
+    user_repo = Mock()
+    user_repo.lock_by_id = AsyncMock(return_value=user)
+    ban_repo = Mock()
+    ban_repo.create = AsyncMock()
+    service = _service(user_repo=user_repo, ban_repo=ban_repo)
+    admin = User(id=uuid.uuid7(), email="admin@example.com", is_superuser=True)
+
+    with pytest.raises(ConflictException, match="User is already banned"):
+        await service.ban_user(user.id, admin, "Second ban")
+
+    ban_repo.create.assert_not_awaited()
 
 
 @pytest.mark.asyncio

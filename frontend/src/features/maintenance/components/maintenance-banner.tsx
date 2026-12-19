@@ -11,11 +11,11 @@ export function MaintenanceBanner() {
   if (notices.length === 0) return null;
 
   return (
-    <div className="border-b border-warning/30 bg-warning/10 px-4 py-2.5 text-sm text-foreground">
+    <div className="border-b border-primary/25 bg-primary/10 px-4 py-2.5 text-sm text-foreground">
       <div className="mx-auto max-w-7xl space-y-1">
         {notices.map((notice) => (
           <div key={notice.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <Wrench className="size-4 shrink-0 text-warning" aria-hidden />
+            <Wrench className="size-4 shrink-0 text-primary" aria-hidden />
             <span className="font-medium">{notice.title}</span>
             <span className="text-muted-foreground">{notice.message}</span>
             <span className="text-xs text-muted-foreground">

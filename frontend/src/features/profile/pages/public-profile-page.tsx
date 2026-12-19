@@ -73,7 +73,7 @@ function PublicProfileCard({ user, name }: { user: UserPublicRead; name: string 
       action={
         <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
           <SubscribeButton organizerId={user.id} isFollowing={Boolean(user.is_following)} />
-          <BanUserButton userId={user.id} />
+          <BanUserButton userId={user.id} isBanned={Boolean(user.is_banned)} />
         </div>
       }
     />

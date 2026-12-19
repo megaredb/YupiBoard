@@ -102,6 +102,10 @@
     "linkCopied": "Link copied",
     "favorite": "Favorite",
     "opensMap": "(opens a map)",
+    "locationTitle": "Location",
+    "openInGoogleMaps": "Open in Google Maps",
+    "mapLabel": "Map showing {{place}}",
+    "mapAttribution": "© OpenStreetMap contributors",
     "timeWithZone": "{{time}} · {{zone}}",
     "eventsHosted_one": "{{count}} event hosted",
     "eventsHosted_other": "{{count}} events hosted",
@@ -282,6 +286,7 @@
   },
   "cancelEvent": {
     "button": "Cancel event",
+    "buttonShort": "Cancel",
     "cancelled": "Event cancelled",
     "failed": "Couldn't cancel the event. Please try again.",
     "dialog": {

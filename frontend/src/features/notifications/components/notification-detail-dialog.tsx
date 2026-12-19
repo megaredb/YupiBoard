@@ -55,7 +55,10 @@ export function NotificationDetailDialog({ notification, onClose }: Notification
     <Dialog open onOpenChange={handleOpenChange}>
       <Dialog.Content closeLabel={t("common.close")}>
         <Dialog.Header className="items-start pr-8">
-          <Badge variant="success" className="px-3 py-1.5 text-xs font-semibold">
+          <Badge
+            variant="success"
+            className="rounded-2xl px-3 py-1.5 text-xs font-semibold whitespace-normal"
+          >
             <Dialog.Title render={<span />}>{title}</Dialog.Title>
           </Badge>
         </Dialog.Header>

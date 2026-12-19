@@ -133,6 +133,7 @@
   },
   "banDialog": {
     "trigger": "Ban user (30d)",
+    "alreadyBanned": "Banned",
     "title": "Ban user for 30 days?",
     "description": "The user's active sessions, upcoming bookings, and unstarted events will be cancelled immediately.",
     "reasonLabel": "Reason",
@@ -140,6 +141,7 @@
     "confirm": "Ban user",
     "success": "User has been banned for 30 days.",
     "cannotBanAdmin": "Administrator accounts cannot be banned.",
+    "cannotBanTwice": "This user is already banned.",
     "userNotFound": "User was not found.",
     "failed": "Could not ban this user. Please try again."
   },

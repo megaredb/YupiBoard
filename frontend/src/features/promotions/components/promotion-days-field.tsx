@@ -18,7 +18,7 @@ export function PromotionDaysField({ form, maxDays }: PromotionDaysFieldProps) {
   const hint = (
     <>
       <strong className="font-semibold text-foreground">
-        {t("promotions.dialog.maxDays", { count: MAX_PROMOTION_DAYS })}
+        {t("promotions.dialog.maxDays", { count: maxDays > 0 ? maxDays : MAX_PROMOTION_DAYS })}
       </strong>{" "}
       {t("promotions.dialog.daysHint")}
     </>

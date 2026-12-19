@@ -148,3 +148,50 @@ async def test_favorites_http_lifecycle_sorting_and_errors(
             delete(User).where(User.id.in_([organizer.id, player.id]))
         )
         await db_session.commit()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", list(EventStatus))
+async def test_any_event_the_user_can_open_can_be_favorited(
+    async_client: AsyncClient,
+    create_mock_user,
+    db_session: AsyncSession,
+    status: EventStatus,
+) -> None:
+    organizer, organizer_token = await create_mock_user()
+    player, player_token = await create_mock_user()
+    admin, admin_token = await create_mock_user(is_superuser=True)
+    event = await _create_published_event(
+        db_session, organizer.id, title="Status check", days_ahead=3
+    )
+    event.status = status
+    await db_session.commit()
+    is_public = status in (
+        EventStatus.PUBLISHED,
+        EventStatus.ONGOING,
+        EventStatus.COMPLETED,
+    )
+
+    try:
+        for token, can_open in (
+            (organizer_token, True),
+            (admin_token, True),
+            (player_token, is_public),
+        ):
+            headers = {"Authorization": f"Bearer {token}"}
+            added = await async_client.post(
+                f"/api/v1/events/{event.id}/favorite", headers=headers
+            )
+            assert added.status_code == (204 if can_open else 404)
+            listed = await async_client.get(
+                "/api/v1/users/me/favorites", headers=headers
+            )
+            assert [item["id"] for item in listed.json()["items"]] == (
+                [str(event.id)] if can_open else []
+            )
+    finally:
+        await db_session.execute(delete(Event).where(Event.id == event.id))
+        await db_session.execute(
+            delete(User).where(User.id.in_([organizer.id, player.id, admin.id]))
+        )
+        await db_session.commit()

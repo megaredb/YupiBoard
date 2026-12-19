@@ -78,6 +78,7 @@ class UserPublicRead(BaseModel):
     events_hosted_count: int = 0
     followers_count: int = 0
     is_following: bool = False
+    is_banned: bool = False
     created_at: datetime
 
     @field_serializer("avatar_url", "banner_url")

@@ -1,5 +1,12 @@
 {
   "button": "Promote",
+  "card": {
+    "title": "Promote your game session",
+    "description": "Fill your table faster — boost your game night to the top of the feed so local players spot it first!",
+    "perDaySuffix": "/day",
+    "note": "Boost to top of feed · Active for the days you choose",
+    "action": "Promote Event"
+  },
   "dialog": {
     "title": "Promote your event",
     "description": "Promoted events appear at the top of the catalog with a badge for the chosen number of days.",
