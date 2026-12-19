@@ -26,7 +26,7 @@ const popupVariants = cva(
     variants: {
       layout: {
         centered:
-          "grid max-w-md gap-6 rounded-2xl p-6 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+          "grid max-w-md grid-cols-1 gap-6 rounded-2xl p-6 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
         sheet:
           "flex max-h-[85dvh] flex-col overflow-hidden rounded-t-3xl pb-safe data-ending-style:translate-y-full data-starting-style:translate-y-full desktop:max-w-md desktop:rounded-2xl desktop:pb-0 desktop:data-ending-style:translate-y-0 desktop:data-ending-style:scale-95 desktop:data-ending-style:opacity-0 desktop:data-starting-style:translate-y-0 desktop:data-starting-style:scale-95 desktop:data-starting-style:opacity-0",
       },

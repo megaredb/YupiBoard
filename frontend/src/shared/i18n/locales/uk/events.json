@@ -114,7 +114,8 @@
     "opensMap": "(відкриває мапу)",
     "locationTitle": "Локація",
     "openInGoogleMaps": "Відкрити в Google Maps",
-    "mapFrameTitle": "Мапа локації {{place}}",
+    "mapLabel": "Мапа локації {{place}}",
+    "mapAttribution": "© Учасники OpenStreetMap",
     "timeWithZone": "{{time}} · {{zone}}",
     "eventsHosted_one": "{{count}} проведена подія",
     "eventsHosted_few": "{{count}} проведені події",
@@ -302,7 +303,8 @@
     "eventsPlayed_other": "Участь у {{count}} події"
   },
   "cancelEvent": {
-    "button": "Скасувати",
+    "button": "Скасувати подію",
+    "buttonShort": "Скасувати",
     "cancelled": "Подію скасовано",
     "failed": "Не вдалося скасувати подію. Спробуйте ще раз.",
     "dialog": {

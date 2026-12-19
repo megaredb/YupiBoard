@@ -10,6 +10,8 @@ import { useBanUser } from "@/features/moderation/hooks/use-ban-user";
 
 const BAN_REASON_MIN = 3;
 const BAN_REASON_MAX = 1000;
+/** Same shape as the subscribe button it sits next to on a profile. */
+const TRIGGER_CLASS = "h-10 rounded-full px-4";
 
 interface BanUserButtonProps {
   userId: string;
@@ -91,8 +93,8 @@ export function BanUserButton({ userId, isBanned = false }: BanUserButtonProps) 
 
   if (isBanned) {
     return (
-      <Button type="button" variant="destructive" size="sm" disabled>
-        <Ban className="size-4" aria-hidden />
+      <Button type="button" variant="destructive" size="lg" className={TRIGGER_CLASS} disabled>
+        <Ban aria-hidden />
         {t("moderation.banDialog.alreadyBanned")}
       </Button>
     );
@@ -109,8 +111,14 @@ export function BanUserButton({ userId, isBanned = false }: BanUserButtonProps) 
 
   return (
     <>
-      <Button type="button" variant="destructive" size="sm" onClick={handleOpen}>
-        <Ban className="size-4" aria-hidden />
+      <Button
+        type="button"
+        variant="destructive"
+        size="lg"
+        className={TRIGGER_CLASS}
+        onClick={handleOpen}
+      >
+        <Ban aria-hidden />
         {t("moderation.banDialog.trigger")}
       </Button>
       {isOpen && (
