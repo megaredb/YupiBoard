@@ -1,9 +1,15 @@
+import base64
+import binascii
+import json
+import logging
 from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from pydantic import BeforeValidator, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger("yupiboard.config")
 
 
 def parse_cors(v: Any) -> list[str]:
@@ -134,9 +140,31 @@ class Settings(BaseSettings):
     # Redis
     REDIS_URL: str = "redis://127.0.0.1:6379/0"
 
-    # Firebase Cloud Messaging (Android push). Path to the service account JSON key,
-    # relative to the repository root; push is off while it is unset or missing.
+    # Firebase Cloud Messaging (Android push). Accepts either a file path
+    # (relative to the repository root) or inline/base64 JSON via env var;
+    # push is off while both are unset or invalid.
     FIREBASE_CREDENTIALS_FILE: str | None = None
+    FIREBASE_CREDENTIALS_JSON: str | None = None
+
+    @property
+    def firebase_credentials_info(self) -> dict[str, Any] | None:
+        raw = (self.FIREBASE_CREDENTIALS_JSON or "").strip()
+        if not raw:
+            return None
+        try:
+            payload = (
+                raw
+                if raw.startswith("{")
+                else base64.b64decode(raw, validate=True).decode("utf-8")
+            )
+            parsed = json.loads(payload)
+        except (ValueError, binascii.Error, UnicodeDecodeError) as exc:
+            logger.warning("Invalid FIREBASE_CREDENTIALS_JSON value: %s", exc)
+            return None
+        if not isinstance(parsed, dict):
+            logger.warning("FIREBASE_CREDENTIALS_JSON must decode to a JSON object")
+            return None
+        return parsed
 
     @property
     def firebase_credentials_path(self) -> Path | None:
@@ -148,7 +176,10 @@ class Settings(BaseSettings):
 
     @property
     def is_push_enabled(self) -> bool:
-        return self.firebase_credentials_path is not None
+        return (
+            self.firebase_credentials_info is not None
+            or self.firebase_credentials_path is not None
+        )
 
     @property
     def is_production(self) -> bool:

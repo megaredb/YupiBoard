@@ -1,4 +1,6 @@
 .git
+.githooks
+.github
 .gitignore
 .codegraph
 .idea

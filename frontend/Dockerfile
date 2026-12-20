@@ -33,8 +33,8 @@ RUN pnpm install --frozen-lockfile --filter frontend...
 COPY frontend ./frontend
 COPY --from=openapi /tmp/openapi.json ./frontend/openapi/openapi.json
 
-ARG VITE_API_BASE_URL
-ARG VITE_PUBLIC_WEB_URL
+ARG VITE_API_BASE_URL=""
+ARG VITE_PUBLIC_WEB_URL=""
 ARG VITE_GOOGLE_CLIENT_ID=""
 ARG ANDROID_CERT_SHA256=""
 
@@ -50,6 +50,8 @@ RUN pnpm --filter frontend run generate:api && pnpm --filter frontend run build
 FROM nginx:1.27-alpine AS runtime
 
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
+COPY frontend/docker-entrypoint.d/40-runtime-config.sh /docker-entrypoint.d/40-runtime-config.sh
+RUN chmod +x /docker-entrypoint.d/40-runtime-config.sh
 COPY --from=builder /workspace/frontend/dist /usr/share/nginx/html
 
 EXPOSE 80

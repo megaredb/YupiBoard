@@ -31,6 +31,7 @@ TestSessionLocal = async_sessionmaker(
 def _no_real_push(monkeypatch: pytest.MonkeyPatch) -> None:
     """A developer's .env may point at a real Firebase key; tests must never send pushes."""
     monkeypatch.setattr(settings, "FIREBASE_CREDENTIALS_FILE", None)
+    monkeypatch.setattr(settings, "FIREBASE_CREDENTIALS_JSON", None)
 
 
 async def override_get_db() -> AsyncGenerator[AsyncSession]:

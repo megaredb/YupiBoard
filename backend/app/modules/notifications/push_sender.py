@@ -3,6 +3,8 @@
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 import firebase_admin
 from firebase_admin import credentials, messaging
@@ -27,14 +29,18 @@ class PushMessage:
 
 
 def _get_app() -> firebase_admin.App:
-    key_path = settings.firebase_credentials_path
-    if key_path is None:
-        raise RuntimeError("FIREBASE_CREDENTIALS_FILE is unset or not a file")
+    cred_source: dict[str, Any] | Path | None = (
+        settings.firebase_credentials_info or settings.firebase_credentials_path
+    )
+    if cred_source is None:
+        raise RuntimeError(
+            "Neither FIREBASE_CREDENTIALS_JSON nor a valid FIREBASE_CREDENTIALS_FILE is set"
+        )
     try:
         return firebase_admin.get_app(_FIREBASE_APP_NAME)
     except ValueError:
         return firebase_admin.initialize_app(
-            credentials.Certificate(key_path),
+            credentials.Certificate(cred_source),
             name=_FIREBASE_APP_NAME,
         )
 

@@ -1,3 +1,5 @@
+import base64
+import json
 import uuid
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -234,6 +236,37 @@ async def test_notify_enqueues_push_when_enabled(tmp_path: Path) -> None:
     [jobs] = kiq.await_args.args
     assert jobs[0]["event_id"] == "event-1"
     assert jobs[0]["push_copy"] == copy.model_dump(mode="json")
+
+
+@pytest.mark.parametrize(
+    "raw_value",
+    [
+        json.dumps({"type": "service_account", "project_id": "yupiboard-test"}),
+        base64.b64encode(
+            json.dumps(
+                {"type": "service_account", "project_id": "yupiboard-test"}
+            ).encode("utf-8")
+        ).decode("ascii"),
+    ],
+)
+def test_firebase_credentials_json_parses_raw_and_base64(
+    monkeypatch: pytest.MonkeyPatch, raw_value: str
+) -> None:
+    monkeypatch.setattr(settings, "FIREBASE_CREDENTIALS_JSON", raw_value)
+    assert settings.firebase_credentials_info == {
+        "type": "service_account",
+        "project_id": "yupiboard-test",
+    }
+    assert settings.is_push_enabled is True
+
+
+@pytest.mark.parametrize("raw_value", ["", "   ", "not-valid-base64!", "[]"])
+def test_firebase_credentials_json_ignores_invalid_values(
+    monkeypatch: pytest.MonkeyPatch, raw_value: str
+) -> None:
+    monkeypatch.setattr(settings, "FIREBASE_CREDENTIALS_JSON", raw_value)
+    assert settings.firebase_credentials_info is None
+    assert settings.is_push_enabled is False
 
 
 @pytest.mark.asyncio

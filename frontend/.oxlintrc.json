@@ -4,6 +4,7 @@
   "ignorePatterns": [
     "dist/**",
     "android/**",
+    "public/**",
     "src/shared/api/generated/**",
     "src/routeTree.gen.ts"
   ],

@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Local pre-commit hook: runs checks only for staged areas (backend and/or frontend).
+# Installed via `pnpm run setup:hooks` (runs automatically on `pnpm install`).
+# Bypass once if needed: `git commit --no-verify`.
+
+set -euo pipefail
+
+if [[ "${SKIP_HOOKS:-0}" == "1" ]]; then
+  exit 0
+fi
+
+ROOT_DIR="$(git rev-parse --show-toplevel)"
+cd "$ROOT_DIR"
+
+STAGED="$(git diff --cached --name-only --diff-filter=ACMR)"
+if [[ -z "$STAGED" ]]; then
+  exit 0
+fi
+
+log() {
+  printf '\033[1;34m[pre-commit]\033[0m %s\n' "$*"
+}
+
+fail() {
+  printf '\033[1;31m[pre-commit] FAILED:\033[0m %s\n' "$*" >&2
+  exit 1
+}
+
+if printf '%s\n' "$STAGED" | grep -qE '^backend/'; then
+  log "Backend changes detected — running ruff check, ruff format --check, and ty..."
+  (
+    cd backend
+    uv run ruff check . || fail "Backend ruff check failed. Fix lint issues and re-stage."
+    uv run ruff format --check . || fail "Backend formatting check failed. Run: pnpm be format"
+    uv run ty check app || fail "Backend type check (ty) failed."
+  )
+fi
+
+if printf '%s\n' "$STAGED" | grep -qE '^frontend/'; then
+  log "Frontend changes detected — running pnpm --filter frontend run check..."
+  pnpm --filter frontend run check || fail "Frontend checks failed. Try: pnpm fe fix"
+fi
+
+log "All pre-commit checks passed."

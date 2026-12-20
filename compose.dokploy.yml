@@ -1,0 +1,224 @@
+# Dokploy Compose stack using prebuilt GHCR images (no on-server builds).
+#
+# Configure in Dokploy:
+#   - Provider: GitHub (branch: main, Compose Path: compose.dokploy.yml)
+#   - Environment: copy values from .env.dokploy.example
+#   - Domains: attach your domain to service `frontend` on container port 80 (HTTPS enabled)
+#   - Disable Dokploy's built-in GitHub Auto-Deploy and trigger deploys from GitHub Actions
+#     via DOKPLOY_WEBHOOK_URL so Dokploy only pulls after new images are pushed to GHCR.
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-yupiboard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in Dokploy Environment}
+      POSTGRES_DB: ${POSTGRES_DB:-yupiboard}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-yupiboard} -d ${POSTGRES_DB:-yupiboard}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - internal
+
+  migrate:
+    image: ghcr.io/megaredb/yupiboard-backend:${IMAGE_TAG:-latest}
+    pull_policy: always
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-yupiboard}
+      POSTGRES_DB: ${POSTGRES_DB:-yupiboard}
+      POSTGRES_SERVER: db
+      POSTGRES_PORT: 5432
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+
+  backend:
+    image: ghcr.io/megaredb/yupiboard-backend:${IMAGE_TAG:-latest}
+    pull_policy: always
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      ENVIRONMENT: production
+      POSTGRES_USER: ${POSTGRES_USER:-yupiboard}
+      POSTGRES_DB: ${POSTGRES_DB:-yupiboard}
+      POSTGRES_SERVER: db
+      POSTGRES_PORT: 5432
+      REDIS_URL: redis://redis:6379/0
+      MEDIA_DIR: /app/media
+    volumes:
+      - media_data:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/v1/health', timeout=3)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - app
+      - internal
+
+  worker:
+    image: ghcr.io/megaredb/yupiboard-backend:${IMAGE_TAG:-latest}
+    pull_policy: always
+    command:
+      [
+        "taskiq",
+        "worker",
+        "app.core.taskiq:broker",
+        "--fs-discover",
+        "--tasks-pattern",
+        "app/modules/**/tasks.py",
+      ]
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      ENVIRONMENT: production
+      POSTGRES_USER: ${POSTGRES_USER:-yupiboard}
+      POSTGRES_DB: ${POSTGRES_DB:-yupiboard}
+      POSTGRES_SERVER: db
+      POSTGRES_PORT: 5432
+      REDIS_URL: redis://redis:6379/0
+      MEDIA_DIR: /app/media
+    volumes:
+      - media_data:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      backend:
+        condition: service_healthy
+    networks:
+      - app
+      - internal
+
+  scheduler:
+    image: ghcr.io/megaredb/yupiboard-backend:${IMAGE_TAG:-latest}
+    pull_policy: always
+    command:
+      [
+        "taskiq",
+        "scheduler",
+        "app.core.taskiq:scheduler",
+        "--fs-discover",
+        "--tasks-pattern",
+        "app/modules/**/tasks.py",
+      ]
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      ENVIRONMENT: production
+      POSTGRES_USER: ${POSTGRES_USER:-yupiboard}
+      POSTGRES_DB: ${POSTGRES_DB:-yupiboard}
+      POSTGRES_SERVER: db
+      POSTGRES_PORT: 5432
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      backend:
+        condition: service_healthy
+    networks:
+      - app
+      - internal
+
+  # Optional QA fake SMTP inbox (enable via COMPOSE_PROFILES=mailpit in Dokploy Environment).
+  # Accessible at https://${DOMAIN}/mailpit/ with Basic Auth via MAILPIT_UI_AUTH.
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["mailpit"]
+    restart: unless-stopped
+    environment:
+      MP_WEBROOT: /mailpit
+      MP_UI_AUTH: ${MAILPIT_UI_AUTH:-}
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+      MP_MAX_MESSAGES: "500"
+    networks:
+      - app
+      - internal
+
+  frontend:
+    image: ghcr.io/megaredb/yupiboard-frontend:${IMAGE_TAG:-latest}
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-}
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+      VITE_PUBLIC_WEB_URL: ${VITE_PUBLIC_WEB_URL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - app
+      - dokploy-network
+
+networks:
+  app:
+  internal:
+    internal: true
+  dokploy-network:
+    external: true
+
+volumes:
+  postgres_data:
+  redis_data:
+  media_data:

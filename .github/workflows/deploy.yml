@@ -1,0 +1,229 @@
+name: Build & Deploy (Dokploy)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      build_backend:
+        description: "Build and push backend image"
+        type: boolean
+        default: true
+      build_frontend:
+        description: "Build and push frontend image"
+        type: boolean
+        default: true
+      trigger_deploy:
+        description: "Trigger Dokploy deploy webhook"
+        type: boolean
+        default: true
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Detect changed components
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      should_deploy: ${{ steps.filter.outputs.should_deploy }}
+    steps:
+      - name: Checkout repository
+        if: ${{ github.event_name == 'push' }}
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine build & deploy targets
+        id: filter
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            BACKEND="${{ inputs.build_backend }}"
+            FRONTEND="${{ inputs.build_frontend }}"
+            DEPLOY="${{ inputs.trigger_deploy }}"
+          else
+            BEFORE="${{ github.event.before }}"
+            AFTER="${{ github.sha }}"
+
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+              echo "No valid base commit ($BEFORE); building both images and deploying."
+              BACKEND="true"
+              FRONTEND="true"
+              DEPLOY="true"
+            else
+              CHANGED="$(git diff --name-only "$BEFORE" "$AFTER")"
+              echo "Changed files:"
+              echo "$CHANGED"
+
+              BACKEND="false"
+              FRONTEND="false"
+              COMPOSE="false"
+
+              if printf '%s\n' "$CHANGED" | grep -qE '^(backend/|\.dockerignore$|\.github/workflows/deploy\.yml$)'; then
+                BACKEND="true"
+              fi
+
+              # frontend/Dockerfile exports OpenAPI from backend/app, so backend API/dep changes also rebuild frontend.
+              if printf '%s\n' "$CHANGED" | grep -qE '^(frontend/|backend/app/|backend/(pyproject\.toml|uv\.lock)$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig\.json$|\.dockerignore$|\.github/workflows/deploy\.yml$)'; then
+                FRONTEND="true"
+              fi
+
+              if printf '%s\n' "$CHANGED" | grep -qE '^compose\.dokploy\.yml$'; then
+                COMPOSE="true"
+              fi
+
+              if [ "$BACKEND" = "true" ] || [ "$FRONTEND" = "true" ] || [ "$COMPOSE" = "true" ]; then
+                DEPLOY="true"
+              else
+                DEPLOY="false"
+              fi
+            fi
+          fi
+
+          echo "backend=$BACKEND" >> "$GITHUB_OUTPUT"
+          echo "frontend=$FRONTEND" >> "$GITHUB_OUTPUT"
+          echo "should_deploy=$DEPLOY" >> "$GITHUB_OUTPUT"
+          echo "Targets -> backend=$BACKEND, frontend=$FRONTEND, should_deploy=$DEPLOY"
+
+  backend-image:
+    name: Build & push backend image
+    needs: changes
+    if: ${{ needs.changes.outputs.backend == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/yupiboard-backend
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=sha-
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+  frontend-image:
+    name: Build & push frontend image
+    needs: changes
+    if: ${{ needs.changes.outputs.frontend == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/yupiboard-frontend
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=sha-
+
+      - name: Build and push frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./frontend/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+  deploy:
+    name: Trigger Dokploy deploy
+    needs: [changes, backend-image, frontend-image]
+    if: >-
+      ${{
+        always() &&
+        needs.changes.result == 'success' &&
+        needs.changes.outputs.should_deploy == 'true' &&
+        (needs.backend-image.result == 'success' || needs.backend-image.result == 'skipped') &&
+        (needs.frontend-image.result == 'success' || needs.frontend-image.result == 'skipped')
+      }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Dokploy webhook
+        env:
+          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL || vars.DOKPLOY_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$DOKPLOY_WEBHOOK_URL" ]; then
+            echo "DOKPLOY_WEBHOOK_URL is not set; skipping webhook trigger."
+            exit 0
+          fi
+
+          WEBHOOK_TOKEN="${DOKPLOY_WEBHOOK_URL##*/}"
+          if [ -n "$WEBHOOK_TOKEN" ]; then
+            echo "::add-mask::$WEBHOOK_TOKEN"
+          fi
+
+          HTTP_STATUS=$(curl -sS -o /tmp/dokploy-resp.txt -w "%{http_code}" -X POST "$DOKPLOY_WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -H "X-GitHub-Event: push" \
+            -d '{"ref": "refs/heads/main"}')
+
+          if [ "$HTTP_STATUS" -lt 200 ] || [ "$HTTP_STATUS" -ge 300 ]; then
+            echo "Dokploy webhook failed with HTTP $HTTP_STATUS"
+            if grep -qiE "challenges\.cloudflare\.com|Just a moment" /tmp/dokploy-resp.txt; then
+              echo "Blocked by Cloudflare challenge/WAF — set dokploy DNS record to DNS-only or bypass WAF for /api/deploy/*"
+            else
+              head -c 500 /tmp/dokploy-resp.txt
+              echo ""
+            fi
+            exit 1
+          fi
+
+          echo "Dokploy deploy triggered (HTTP $HTTP_STATUS)."
