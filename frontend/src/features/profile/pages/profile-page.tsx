@@ -68,7 +68,6 @@ export function ProfilePage() {
             isPending={isPending}
             onSubmit={handleSubmit}
             onCancel={editMode.stopEditing}
-            onChangePassword={password.open}
           />
         ) : (
           <ProfileOverview

@@ -3,7 +3,7 @@ import { Flag } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { EventRead } from "@/shared/api/generated/model";
 import { RejectionReasonDialog } from "@/shared/components/rejection-reason-dialog";
-import { cn } from "@/shared/lib/cn";
+import { Button } from "@/shared/ui/button";
 import { useReportEvent } from "@/features/events/hooks/use-report-event";
 import { canReportEvent } from "@/features/events/lib/can-report-event";
 
@@ -11,14 +11,15 @@ interface ReportEventButtonProps {
   event: EventRead;
   isHost: boolean;
   isModerating: boolean;
-  className?: string;
+  /** `inline` is a text button, `bar` an icon in the phone top bar. */
+  placement: "inline" | "bar";
 }
 
 export function ReportEventButton({
   event,
   isHost,
   isModerating,
-  className,
+  placement,
 }: ReportEventButtonProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
@@ -26,6 +27,7 @@ export function ReportEventButton({
 
   if (!canReportEvent(event, isHost, isModerating)) return null;
 
+  const isInBar = placement === "bar";
   const handleOpen = () => setIsOpen(true);
   const handleClose = () => setIsOpen(false);
 
@@ -38,16 +40,19 @@ export function ReportEventButton({
   ] as const;
 
   return (
-    <div className={cn("flex justify-center", className)}>
-      <button
+    <div className="flex justify-center">
+      <Button
         type="button"
+        variant="ghost"
+        size={isInBar ? "icon-lg" : "lg"}
         disabled={isPending}
+        aria-label={t("events.report.button")}
         onClick={handleOpen}
-        className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+        className={isInBar ? "rounded-full" : "text-muted-foreground"}
       >
-        <Flag className="size-3.5" aria-hidden="true" />
-        <span>{t("events.report.button")}</span>
-      </button>
+        <Flag aria-hidden className={isInBar ? "size-5" : "size-4"} />
+        {!isInBar && t("events.report.button")}
+      </Button>
       {isOpen && (
         <RejectionReasonDialog
           copy={{

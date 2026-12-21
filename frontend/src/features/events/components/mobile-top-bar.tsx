@@ -10,12 +10,12 @@ interface MobileTopBarProps {
   actions?: ReactNode;
 }
 
-/** Replaces the app header on phones (the route hides it there). */
+/** Replaces the app header on phones (the route hides it there); sticks below the status bar. */
 export function MobileTopBar({ onBack, title, actions }: MobileTopBarProps) {
   const { t } = useTranslation();
 
   return (
-    <div className="sticky top-0 z-30 border-b border-border/50 bg-background/95 pt-safe backdrop-blur-md desktop:hidden">
+    <div className="sticky top-safe z-30 border-b border-border/50 bg-background/95 backdrop-blur-md desktop:hidden">
       <div className="flex h-14 w-full items-center gap-2 px-4">
         <Button
           type="button"

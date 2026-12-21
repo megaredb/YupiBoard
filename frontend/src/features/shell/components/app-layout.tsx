@@ -35,6 +35,11 @@ export function AppLayout() {
       {hasChrome && (
         <AppHeader className={layout === "immersive" ? "max-desktop:hidden" : undefined} />
       )}
+      {/* Immersive pages have no phone header, so the status bar gets its own backing. Banners and
+          the page's sticky top bar start below it and need no safe-area padding of their own. */}
+      {layout === "immersive" && (
+        <div aria-hidden className="sticky top-0 z-30 h-safe-top bg-background desktop:hidden" />
+      )}
       <OfflineBanner />
       <MaintenanceBanner />
       <EmailVerificationBanner />
