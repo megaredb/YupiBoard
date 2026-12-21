@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// Builds an Android APK pointed at a single-subdomain VPS staging/production URL without
-// editing your local `.env`.
+// Builds an Android APK pointed at a deployed single-subdomain site without editing your local
+// `.env`: the variables set here win over it for this build only.
 //
 // Usage:
+//   pnpm android:build:prod
 //   pnpm android:build:staging https://yupiboard.example.com [--release] [--google-client-id=...]
 import { spawnSync } from "node:child_process";
 import path from "node:path";
@@ -35,8 +36,17 @@ const googleClientId =
   process.env.VITE_GOOGLE_CLIENT_ID ??
   "";
 
+// The committed debug key: its fingerprint is the one registered for Google sign-in and served in
+// the site's assetlinks.json. android/keystore.properties or ANDROID_KEYSTORE_* override it.
+const testSigning = {
+  ANDROID_KEYSTORE_FILE: "app/debug.keystore",
+  ANDROID_KEYSTORE_PASSWORD: "android",
+  ANDROID_KEY_ALIAS: "androiddebugkey",
+  ANDROID_KEY_PASSWORD: "android",
+};
+
 const env = {
-  ...process.env,
+  ...(isRelease && !process.env.ANDROID_KEYSTORE_FILE ? { ...process.env, ...testSigning } : process.env),
   VITE_API_BASE_URL: origin,
   VITE_ANDROID_API_BASE_URL: origin,
   VITE_PUBLIC_WEB_URL: origin,
@@ -45,11 +55,14 @@ const env = {
 };
 
 const frontendDir = path.resolve(import.meta.dirname, "..", "frontend");
-const buildCmd = isRelease ? "cap:release" : "cap:build";
+// Release builds do not trust the mkcert CA, so they skip `cap:sync`, which requires it.
+const commands = isRelease
+  ? ["pnpm build", "pnpm exec cap sync android", "node tooling/build-android.mjs --release"]
+  : ["pnpm cap:build"];
 
 process.stdout.write(`Building Android APK (${isRelease ? "release" : "debug"}) for ${origin}...\n`);
-const result = spawnSync("pnpm", ["--dir", frontendDir, "run", buildCmd], {
-  env,
-  stdio: "inherit",
-});
-process.exit(result.status ?? 1);
+for (const command of commands) {
+  // A shell is needed to start pnpm on Windows, where it is a .cmd file.
+  const { status } = spawnSync(command, { cwd: frontendDir, env, stdio: "inherit", shell: true });
+  if (status !== 0) process.exit(status ?? 1);
+}

@@ -59,7 +59,12 @@ export function EventDetailsAside({
           <BookingActions event={event} action={booking} />
         )}
       </BookingPanel>
-      <ReportEventButton event={event} isHost={isHost} isModerating={isModerating} />
+      <ReportEventButton
+        event={event}
+        isHost={isHost}
+        isModerating={isModerating}
+        placement="inline"
+      />
     </aside>
   );
 }

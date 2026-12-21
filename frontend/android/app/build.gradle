@@ -49,7 +49,7 @@ android {
     signingConfigs {
         // Shared, committed debug key: every developer's debug build has the same SHA-1/SHA-256,
         // so one Google Android OAuth client and one assetlinks.json entry cover the whole team.
-        // Debug only; never sign a release with it.
+        // `pnpm android:build:prod` also signs its test release with it; never publish that APK.
         debug {
             storeFile file('debug.keystore')
             storePassword 'android'

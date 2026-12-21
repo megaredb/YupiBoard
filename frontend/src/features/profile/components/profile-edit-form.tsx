@@ -1,4 +1,3 @@
-import { Lock } from "lucide-react";
 import { FormProvider, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import type { UserRead } from "@/shared/api/generated/model";
@@ -24,7 +23,6 @@ interface ProfileEditFormProps {
   isPending: boolean;
   onSubmit: (values: ProfileFormValues, onError: (error: unknown) => void) => void;
   onCancel: () => void;
-  onChangePassword: () => void;
 }
 
 /** Desktop: names share a row, bio and actions span both columns, short fields pair up. */
@@ -104,21 +102,9 @@ export function ProfileEditForm(props: ProfileEditFormProps) {
               disabled={isPending}
               {...form.register("contact_info")}
             />
-            <TextField
-              label={t("profile.fields.email")}
-              value={user.email}
-              readOnly
-              disabled
-              startIcon={<Lock />}
-              hint={t("profile.emailLinkedNote")}
-            />
             <ProfileCityField isPending={isPending} />
             <div className="desktop:col-span-2">
-              <ProfileEditActions
-                isPending={isPending}
-                onCancel={props.onCancel}
-                onChangePassword={props.onChangePassword}
-              />
+              <ProfileEditActions isPending={isPending} onCancel={props.onCancel} />
             </div>
           </form>
         </FormProvider>

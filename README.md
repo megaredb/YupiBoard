@@ -192,6 +192,7 @@ The most used ones; every script is listed in [`frontend/README.md`](frontend/RE
 | `pnpm fe cap:android` | Open the Android project in Android Studio                                               |
 | `pnpm fe cap:build`   | Sync, then build a debug APK (`frontend/android/app/build/outputs/apk/debug`)            |
 | `pnpm fe cap:run`     | Sync, install and start the app on a USB phone or emulator, with the local API reachable |
+| `pnpm android:build:prod` | Build a release APK for the deployed site, signed with the shared test key |
 
 Android build requirements are listed under [Android App](#-android-app-frontendandroid).
 

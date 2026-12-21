@@ -118,4 +118,4 @@ pnpm android:build:staging https://yupiboard.example.com
 # or for a signed release APK:
 pnpm android:build:staging https://yupiboard.example.com --release
 ```
-This configures `VITE_API_BASE_URL`, `VITE_PUBLIC_WEB_URL`, Capacitor's WebView `hostname`, and Android App Links `appLinkHost` to match your subdomain without altering your local `.env`.
+This configures `VITE_API_BASE_URL`, `VITE_PUBLIC_WEB_URL`, Capacitor's WebView `hostname`, and Android App Links `appLinkHost` to match your subdomain without altering your local `.env`. Release APKs are signed with the committed debug key unless `frontend/android/keystore.properties` is set up. `pnpm android:build:prod` is the release build for `https://yupiboard.hedgehog-inc.one`.

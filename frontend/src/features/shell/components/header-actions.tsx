@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Flag, Plus, ScrollText, ShieldCheck, Wrench } from "lucide-react";
+import { Flag, Plus, ShieldCheck, Wrench } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { buttonVariants } from "@/shared/ui/button-variants";
 import { useCurrentUser, useLogout } from "@/features/auth";
@@ -13,7 +13,6 @@ const ADMIN_ICON_LINKS = [
   { to: "/moderation", labelKey: "shell.nav.moderation", icon: ShieldCheck },
   { to: "/reports", labelKey: "shell.nav.reports", icon: Flag },
   { to: "/maintenance", labelKey: "shell.nav.maintenance", icon: Wrench },
-  { to: "/audit-log", labelKey: "shell.nav.auditLog", icon: ScrollText },
 ] as const;
 
 const ACTIVE_ICON_LINK = { className: "bg-primary/15 text-primary" };

@@ -12,10 +12,9 @@ import { EventParticipantsSection } from "@/features/events/components/event-det
 import { EventRejectionNotice } from "@/features/events/components/event-details/event-rejection-notice";
 import { EventSummary } from "@/features/events/components/event-details/event-summary";
 import { MobileBookingBar } from "@/features/events/components/event-details/mobile-booking-bar";
+import { MobileEventTopBar } from "@/features/events/components/event-details/mobile-event-top-bar";
 import { OrganizerCard } from "@/features/events/components/event-details/organizer-card";
 import { PromotionReturnDialog } from "@/features/events/components/event-details/promotion-return-dialog";
-import { ReportEventButton } from "@/features/events/components/event-details/report-event-button";
-import { MobileTopBar } from "@/features/events/components/mobile-top-bar";
 import { useBookingAction } from "@/features/events/hooks/use-booking-action";
 import { useCancelEvent } from "@/features/events/hooks/use-cancel-event";
 import { useCompleteEvent } from "@/features/events/hooks/use-complete-event";
@@ -23,7 +22,6 @@ import { useEventDetails } from "@/features/events/hooks/use-event-details";
 import { useEventOrganizer } from "@/features/events/hooks/use-event-organizer";
 import { useEventStream } from "@/features/events/hooks/use-event-stream";
 import { useFavoriteToggle } from "@/features/events/hooks/use-favorite-toggle";
-import { useGoBack } from "@/features/events/hooks/use-go-back";
 import { useRefreshOnStart } from "@/features/events/hooks/use-refresh-on-start";
 import { useShareEvent } from "@/features/events/hooks/use-share-event";
 import { getParticipantsViewer } from "@/features/events/lib/get-booking-state";
@@ -49,13 +47,11 @@ function EventBreadcrumbs({ title, isModerating }: { title: string; isModerating
 function EventDetailsSections({
   event,
   isHost,
-  isModerating,
   organizer,
   participantsViewer,
 }: {
   event: ReturnType<typeof useEventDetails>;
   isHost: boolean;
-  isModerating: boolean;
   organizer: ReturnType<typeof useEventOrganizer>;
   participantsViewer: ReturnType<typeof getParticipantsViewer>;
 }) {
@@ -66,12 +62,6 @@ function EventDetailsSections({
       <EventAbout description={event.description} />
       {participantsViewer && <EventParticipantsSection event={event} viewer={participantsViewer} />}
       {!isHost && <OrganizerCard organizer={organizer} />}
-      <ReportEventButton
-        event={event}
-        isHost={isHost}
-        isModerating={isModerating}
-        className="desktop:hidden"
-      />
     </div>
   );
 }
@@ -87,7 +77,6 @@ export function EventDetailsPage() {
   const organizer = useEventOrganizer(event);
   const { isFavorite, toggleFavorite } = useFavoriteToggle(event);
   const shareEvent = useShareEvent(event);
-  const goBack = useGoBack();
   const isHost = booking.state === "hosting";
   const isDisqualified = booking.state === "rejected";
   const isModerating = useIsModerating(event);
@@ -104,7 +93,9 @@ export function EventDetailsPage() {
 
   return (
     <>
-      <MobileTopBar onBack={goBack} actions={renderActions("bar")} />
+      <MobileEventTopBar event={event} isHost={isHost} isModerating={isModerating}>
+        {renderActions("bar")}
+      </MobileEventTopBar>
       <PageContainer
         size="wide"
         className={cn(
@@ -119,7 +110,6 @@ export function EventDetailsPage() {
             <EventDetailsSections
               event={event}
               isHost={isHost}
-              isModerating={isModerating}
               organizer={organizer}
               participantsViewer={participantsViewer}
             />

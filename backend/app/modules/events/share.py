@@ -31,6 +31,8 @@ def _not_available_html() -> str:
     )
 
 
+# Some crawlers send HEAD before GET and give up on an error.
+@router.head("/events/{event_id}", include_in_schema=False)
 @router.get(
     "/events/{event_id}",
     response_class=HTMLResponse,
