@@ -106,6 +106,19 @@ folder), so an older Java on `PATH` does not matter. Without Android Studio, set
 2. `pnpm cap:android` opens Android Studio; run the app on a device or emulator from there.
 3. Or `pnpm cap:build` to get `android/app/build/outputs/apk/debug/app-debug.apk` without the IDE.
 
+### Production build
+
+`pnpm android:build:prod`, run from the repository root, builds a release APK for
+<https://yupiboard.hedgehog-inc.one>: `android/app/build/outputs/apk/release/app-release.apk`. It
+sets the API origin, share links, WebView hostname and App Links host for that build only, so the
+root `.env` keeps its local values, and signs with the committed debug key unless a release key is
+configured (see [Signing keys](#signing-keys)). `GOOGLE_CLIENT_ID` still comes from the root `.env`
+and must match the deployed backend's.
+
+The build leaves the production bundle in `android/`. `pnpm cap:run` and `pnpm cap:build` replace it
+with the local one; run `pnpm cap:sync` before building from Android Studio. Both builds share one
+package name, so installing one replaces the other on the phone.
+
 ### Testing on a phone against the local backend
 
 1. Start the stack (`pnpm docker:up`, `pnpm be dev` in the repository root) and set
@@ -137,7 +150,8 @@ you install from must be registered in both places.
   `cap:run`, Android Studio) is signed with it, so the whole team shares one fingerprint:
   SHA-1 `7C:A6:2A:C5:F2:4D:F1:2C:E9:DE:EA:54:4F:70:EC:AF:E5:55:6B:5C`, SHA-256
   `2B:C4:E0:2A:C9:32:F6:7A:C6:FC:54:E1:73:CB:C4:33:C6:20:4F:3A:91:A6:A8:9B:DF:E9:5B:43:EA:57:6F:91`.
-  It is a debug-only key with the standard `android` passwords: never sign a release with it. A
+  It is a public key with the standard `android` passwords: anyone can sign with it, so never
+  publish an APK signed with it. `pnpm android:build:prod` uses it for test releases. A
   phone that has a build signed with another key needs `adb uninstall com.yupiboard.app` once.
 - **Release (upload) key**: create it once and keep it safe; losing it means you cannot update the
   app. Never commit it (`*.jks`, `*.keystore` other than the debug key, and `keystore.properties`

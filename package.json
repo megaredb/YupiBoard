@@ -18,6 +18,7 @@
     "docker:down:v": "docker compose -f compose.yml -f compose.dev.yml down -v",
     "docker:prod:up": "docker compose -f compose.prod.yml up -d --build",
     "docker:prod:down": "docker compose -f compose.prod.yml down",
+    "android:build:prod": "node scripts/build-android-staging.mjs https://yupiboard.hedgehog-inc.one --release",
     "android:build:staging": "node scripts/build-android-staging.mjs",
     "redis:logs": "docker compose -f compose.yml -f compose.dev.yml logs -f redis",
     "migrate": "pnpm be migrate",
