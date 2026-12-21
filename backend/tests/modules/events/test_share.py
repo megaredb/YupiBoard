@@ -75,6 +75,9 @@ async def test_share_event_preview_published_with_escaping_and_image(
         assert f'/share/events/{event.id}"' in html_body
         assert 'property="og:site_name" content="YupiBoard"' in html_body
         assert 'http-equiv="refresh"' in html_body
+
+        head = await async_client.head(f"/share/events/{event.id}")
+        assert head.status_code == 200
     finally:
         await db_session.execute(delete(Event).where(Event.id == event.id))
         await db_session.execute(delete(User).where(User.id == organizer.id))
